@@ -283,11 +283,11 @@ export function RadialWheel({
       >
         <defs>
           <radialGradient id={gradId} cx="50%" cy="50%" r="55%">
-            <stop offset="0%" stopColor="#142924" stopOpacity="0.82" />
-            <stop offset="100%" stopColor="#091413" stopOpacity="0.72" />
+            <stop offset="0%" style={{ stopColor: 'var(--wedge-inactive-inner)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--wedge-inactive-outer)' }} />
           </radialGradient>
           <filter id={shadowId} x="-15%" y="-15%" width="130%" height="130%">
-            <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="#000000" floodOpacity="0.45" />
+            <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="#091413" floodOpacity="0.32" />
           </filter>
         </defs>
 

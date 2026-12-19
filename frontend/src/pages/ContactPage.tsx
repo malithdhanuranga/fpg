@@ -1,13 +1,26 @@
 import { useState } from 'react';
+import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { SiteSettings } from '../types/cms';
 import { FpgLogo } from '../components/FpgLogo';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 
 interface ContactPageProps {
   settings: SiteSettings;
+  themePreference: ThemePreference;
+  systemTheme: ResolvedTheme;
+  resolvedTheme: ResolvedTheme;
+  onThemeChange: (next: ThemePreference) => void;
   onNavigateHome: () => void;
 }
 
-export function ContactPage({ settings, onNavigateHome }: ContactPageProps) {
+export function ContactPage({
+  settings,
+  themePreference,
+  systemTheme,
+  resolvedTheme,
+  onThemeChange,
+  onNavigateHome,
+}: ContactPageProps) {
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [email, setEmail] = useState('');
@@ -28,11 +41,16 @@ export function ContactPage({ settings, onNavigateHome }: ContactPageProps) {
     window.location.href = `mailto:${settings.contactEmail}?subject=${subject}&body=${body}`;
   };
 
+  const effectiveBackdropUrl =
+    resolvedTheme === 'light' && settings.backdropUrl === '/assets/fpg-backdrop.jpg'
+      ? '/assets/fpg-backdrop-light.jpg'
+      : settings.backdropUrl;
+
   return (
     <div className="contact-shell">
       <div
         className="fpg-stage__backdrop"
-        style={{ backgroundImage: `url("${settings.backdropUrl}")` }}
+        style={{ backgroundImage: `url("${effectiveBackdropUrl}")` }}
         aria-hidden="true"
       />
       <div className="contact-shell__scrim" aria-hidden="true" />
@@ -44,12 +62,24 @@ export function ContactPage({ settings, onNavigateHome }: ContactPageProps) {
           onClick={onNavigateHome}
           aria-label={`Return to ${settings.companyName} home`}
         >
-          <FpgLogo variant="dark" title={settings.hubTitle} className="contact-topbar__logo" />
+          <FpgLogo
+            variant={resolvedTheme === 'light' ? 'light' : 'dark'}
+            title={settings.hubTitle}
+            className="contact-topbar__logo"
+          />
         </button>
 
-        <button type="button" className="admin-btn" onClick={onNavigateHome}>
-          Back to Overview
-        </button>
+        <div className="contact-topbar__actions">
+          <ThemeSwitcher
+            preference={themePreference}
+            systemTheme={systemTheme}
+            onChange={onThemeChange}
+            variant="compact"
+          />
+          <button type="button" className="admin-btn" onClick={onNavigateHome}>
+            Back to Overview
+          </button>
+        </div>
       </header>
 
       <main className="contact-main">

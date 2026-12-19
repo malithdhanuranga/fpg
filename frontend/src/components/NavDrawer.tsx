@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
+import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { NavLink, SiteSettings, WheelSlice } from '../types/cms';
 import { FpgLogo } from './FpgLogo';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 interface NavDrawerProps {
   open: boolean;
@@ -9,6 +11,10 @@ interface NavDrawerProps {
   slices: WheelSlice[];
   navLinks: NavLink[];
   activeIndex: number;
+  themePreference: ThemePreference;
+  systemTheme: ResolvedTheme;
+  resolvedTheme: ResolvedTheme;
+  onThemeChange: (next: ThemePreference) => void;
   onSelectSlice: (index: number) => void;
   onNavigateContact: () => void;
 }
@@ -25,6 +31,10 @@ export function NavDrawer({
   slices,
   navLinks,
   activeIndex,
+  themePreference,
+  systemTheme,
+  resolvedTheme,
+  onThemeChange,
   onSelectSlice,
   onNavigateContact,
 }: NavDrawerProps) {
@@ -163,7 +173,11 @@ export function NavDrawer({
       <div ref={scrollerRef} className="Drawer-scroller">
         <nav ref={sheetRef} className="Drawer-sheet">
           <div className="drawer-header">
-            <FpgLogo variant="dark" title={settings.hubTitle} className="drawer-logo" />
+            <FpgLogo
+              variant={resolvedTheme === 'light' ? 'light' : 'dark'}
+              title={settings.hubTitle}
+              className="drawer-logo"
+            />
             <button
               ref={closeBtnRef}
               type="button"
@@ -229,6 +243,16 @@ export function NavDrawer({
                 </ul>
               </div>
             )}
+
+            <div className="drawer-section">
+              <h2 className="drawer-section__heading">Appearance</h2>
+              <ThemeSwitcher
+                preference={themePreference}
+                systemTheme={systemTheme}
+                onChange={onThemeChange}
+                variant="segmented"
+              />
+            </div>
 
             <div className="drawer-footer">
               <div className="drawer-contact">

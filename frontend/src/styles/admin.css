@@ -4,7 +4,7 @@
 
 .admin-shell {
   min-height: 100svh;
-  background-color: var(--fpg-obsidian);
+  background-color: var(--surface-page);
   color: var(--fpg-text-primary);
 }
 
@@ -17,7 +17,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px clamp(18px, 3vw, 36px);
-  background-color: rgba(9, 20, 19, 0.96);
+  background-color: var(--surface-rail);
   border-bottom: 1px solid var(--fpg-border-subtle);
   backdrop-filter: blur(8px);
 }
@@ -52,7 +52,7 @@
   padding: 9px 15px;
   border-radius: 6px;
   border: 1px solid var(--fpg-border-strong);
-  background-color: var(--fpg-obsidian-elevated);
+  background-color: var(--surface-elevated);
   color: var(--fpg-text-primary);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -61,19 +61,19 @@
 }
 
 .admin-btn:hover {
-  background-color: rgba(40, 90, 72, 0.45);
-  border-color: var(--fpg-mint);
+  background-color: rgba(64, 138, 113, 0.18);
+  border-color: var(--fpg-accent);
 }
 
 .admin-btn--primary {
-  background-color: var(--fpg-mint);
-  border-color: var(--fpg-mint);
-  color: var(--fpg-obsidian);
+  background-color: var(--cta-bg);
+  border-color: var(--cta-bg);
+  color: var(--cta-text);
 }
 
 .admin-btn--primary:hover {
-  background-color: #c9f0dd;
-  border-color: #c9f0dd;
+  background-color: var(--cta-bg-hover);
+  border-color: var(--cta-bg-hover);
 }
 
 .admin-btn--danger {
@@ -103,7 +103,7 @@
   width: min(420px, 100%);
   padding: 28px;
   border-radius: 10px;
-  background-color: var(--fpg-obsidian-elevated);
+  background-color: var(--surface-elevated);
   border: 1px solid var(--fpg-border-strong);
   display: flex;
   flex-direction: column;
@@ -150,8 +150,8 @@
 }
 
 .admin-tab.is-active {
-  color: var(--fpg-mint);
-  border-bottom-color: var(--fpg-mint);
+  color: var(--fpg-accent);
+  border-bottom-color: var(--fpg-accent);
 }
 
 .admin-status {
@@ -160,8 +160,8 @@
   margin-bottom: 18px;
   font-size: var(--text-sm);
   border: 1px solid var(--fpg-emerald);
-  background-color: rgba(40, 90, 72, 0.25);
-  color: var(--fpg-mint);
+  background-color: rgba(64, 138, 113, 0.18);
+  color: var(--fpg-accent);
 }
 
 .admin-status--error {
@@ -179,7 +179,7 @@
 .admin-panel {
   padding: 22px;
   border-radius: 8px;
-  background-color: var(--fpg-obsidian-elevated);
+  background-color: var(--surface-elevated);
   border: 1px solid var(--fpg-border-subtle);
 }
 
@@ -203,7 +203,7 @@
   padding: 10px 12px;
   border-radius: 6px;
   border: 1px solid var(--fpg-border-strong);
-  background-color: var(--fpg-obsidian);
+  background-color: var(--surface-page);
   color: var(--fpg-text-primary);
   font-size: var(--text-body);
 }
@@ -240,7 +240,7 @@
   padding: 11px 14px;
   border-radius: 6px;
   border: 1px solid var(--fpg-border-subtle);
-  background-color: var(--fpg-obsidian-elevated);
+  background-color: var(--surface-elevated);
   color: var(--fpg-text-secondary);
   font-size: var(--text-body);
   text-align: left;
@@ -248,8 +248,8 @@
 }
 
 .admin-slice-item-btn.is-active {
-  border-color: var(--fpg-mint);
-  background-color: rgba(40, 90, 72, 0.36);
+  border-color: var(--fpg-accent);
+  background-color: rgba(64, 138, 113, 0.22);
   color: var(--fpg-text-primary);
   font-weight: 600;
 }
@@ -258,7 +258,7 @@
   padding: 16px;
   border-radius: 6px;
   border: 1px solid var(--fpg-border-subtle);
-  background-color: var(--fpg-obsidian);
+  background-color: var(--surface-page);
   margin-bottom: 12px;
 }
 
@@ -276,14 +276,14 @@
 .contact-shell {
   position: relative;
   min-height: 100svh;
-  background-color: var(--fpg-obsidian);
+  background-color: var(--surface-page);
   color: var(--fpg-text-primary);
 }
 
 .contact-shell__scrim {
   position: fixed;
   inset: 0;
-  background: linear-gradient(135deg, rgba(9, 20, 19, 0.86) 0%, rgba(9, 20, 19, 0.94) 100%);
+  background: linear-gradient(135deg, var(--surface-cone-mid) 0%, var(--surface-cone-end) 100%);
   z-index: 1;
 }
 
@@ -293,10 +293,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 18px clamp(20px, 4vw, 48px);
   border-bottom: 1px solid var(--fpg-border-subtle);
-  background-color: rgba(9, 20, 19, 0.72);
+  background-color: var(--surface-rail);
   backdrop-filter: blur(8px);
+}
+
+.contact-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .contact-brand-btn {
@@ -369,7 +376,7 @@
 }
 
 .contact-details__item a {
-  color: var(--fpg-mint);
+  color: var(--fpg-accent);
   text-decoration: none;
 }
 
@@ -380,7 +387,7 @@
 .contact-form-panel {
   padding: 26px;
   border-radius: 10px;
-  background-color: rgba(14, 30, 28, 0.88);
+  background-color: var(--surface-card);
   border: 1px solid var(--fpg-border-strong);
   backdrop-filter: blur(8px);
 }
@@ -394,7 +401,7 @@
 .contact-success h2 {
   margin: 0;
   font-size: 1.35rem;
-  color: var(--fpg-mint);
+  color: var(--fpg-accent);
 }
 
 .contact-success p {
@@ -404,5 +411,5 @@
 }
 
 .contact-success a {
-  color: var(--fpg-mint);
+  color: var(--fpg-accent);
 }

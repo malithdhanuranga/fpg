@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { CmsContent } from '../types/cms';
 import { LeftRail } from '../components/LeftRail';
 import { MobileShowcase } from '../components/MobileShowcase';
@@ -8,10 +9,21 @@ import { RadialWheel } from '../components/RadialWheel';
 
 interface LandingPageProps {
   content: CmsContent;
+  themePreference: ThemePreference;
+  systemTheme: ResolvedTheme;
+  resolvedTheme: ResolvedTheme;
+  onThemeChange: (next: ThemePreference) => void;
   onNavigateContact: () => void;
 }
 
-export function LandingPage({ content, onNavigateContact }: LandingPageProps) {
+export function LandingPage({
+  content,
+  themePreference,
+  systemTheme,
+  resolvedTheme,
+  onThemeChange,
+  onNavigateContact,
+}: LandingPageProps) {
   const { settings, slices, navLinks } = content;
   const sliceCount = Math.max(slices.length, 1);
   const stepDeg = 360 / sliceCount;
@@ -138,13 +150,17 @@ export function LandingPage({ content, onNavigateContact }: LandingPageProps) {
   };
 
   const activeSlice = slices[activeIndex] ?? slices[0];
+  const effectiveBackdropUrl =
+    resolvedTheme === 'light' && settings.backdropUrl === '/assets/fpg-backdrop.jpg'
+      ? '/assets/fpg-backdrop-light.jpg'
+      : settings.backdropUrl;
 
   return (
     <div className="fpg-stage" onWheel={handleWheel}>
       {/* Full-bleed enterprise tech distribution backdrop */}
       <div
         className="fpg-stage__backdrop"
-        style={{ backgroundImage: `url("${settings.backdropUrl}")` }}
+        style={{ backgroundImage: `url("${effectiveBackdropUrl}")` }}
         aria-hidden="true"
       />
       <div className="fpg-stage__scrim" aria-hidden="true" />
@@ -157,6 +173,10 @@ export function LandingPage({ content, onNavigateContact }: LandingPageProps) {
         slices={slices}
         navLinks={navLinks}
         activeIndex={activeIndex}
+        themePreference={themePreference}
+        systemTheme={systemTheme}
+        resolvedTheme={resolvedTheme}
+        onThemeChange={onThemeChange}
         onSelectSlice={selectSlice}
         onNavigateContact={onNavigateContact}
       />

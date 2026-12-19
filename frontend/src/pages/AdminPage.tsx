@@ -16,17 +16,31 @@ import {
 } from '../api/cmsClient';
 import { FpgLogo } from '../components/FpgLogo';
 import { SLICE_ICON_OPTIONS } from '../components/SliceIcons';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { CmsContent, NavLink, SiteSettings, SliceIconKey, SliceItem } from '../types/cms';
 
 interface AdminPageProps {
   content: CmsContent;
+  themePreference: ThemePreference;
+  systemTheme: ResolvedTheme;
+  resolvedTheme: ResolvedTheme;
+  onThemeChange: (next: ThemePreference) => void;
   onRefreshContent: () => Promise<void>;
   onNavigateHome: () => void;
 }
 
 type AdminTab = 'settings' | 'slices' | 'navigation';
 
-export function AdminPage({ content, onRefreshContent, onNavigateHome }: AdminPageProps) {
+export function AdminPage({
+  content,
+  themePreference,
+  systemTheme,
+  resolvedTheme,
+  onThemeChange,
+  onRefreshContent,
+  onNavigateHome,
+}: AdminPageProps) {
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
 
@@ -254,10 +268,20 @@ export function AdminPage({ content, onRefreshContent, onNavigateHome }: AdminPa
     <div className="admin-shell">
       <header className="admin-topbar">
         <div className="admin-topbar__brand">
-          <FpgLogo variant="dark" title={content.settings.hubTitle} className="admin-topbar__logo" />
+          <FpgLogo
+            variant={resolvedTheme === 'light' ? 'light' : 'dark'}
+            title={content.settings.hubTitle}
+            className="admin-topbar__logo"
+          />
           <h1 className="admin-topbar__title">CMS Admin Portal</h1>
         </div>
         <div className="admin-topbar__actions">
+          <ThemeSwitcher
+            preference={themePreference}
+            systemTheme={systemTheme}
+            onChange={onThemeChange}
+            variant="compact"
+          />
           <button type="button" className="admin-btn" onClick={onNavigateHome}>
             View Live Site
           </button>
