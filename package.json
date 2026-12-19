@@ -1,0 +1,14 @@
+{
+  "name": "fpg-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FPG (FlowPoint Global Pvt Ltd) interactive radial-dial landing page and Node.js + MySQL CMS",
+  "scripts": {
+    "install:all": "npm --prefix frontend install && npm --prefix backend install",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend run start",
+    "db:init": "npm --prefix backend run db:init"
+  }
+}

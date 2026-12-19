@@ -1,0 +1,55 @@
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INT PRIMARY KEY DEFAULT 1,
+  hub_title VARCHAR(64) NOT NULL DEFAULT 'FPG',
+  company_name VARCHAR(160) NOT NULL DEFAULT 'Flow Point Global Pvt Ltd',
+  rail_label VARCHAR(160) NOT NULL DEFAULT 'Flow Point Global',
+  backdrop_url VARCHAR(512) NOT NULL DEFAULT '/assets/fpg-backdrop.jpg',
+  contact_email VARCHAR(160) NOT NULL DEFAULT 'sales@flowpointglobal.com',
+  contact_phone VARCHAR(64) NOT NULL DEFAULT '+94703030999',
+  headquarters VARCHAR(200) NOT NULL DEFAULT 'Global Distribution & Staging Hubs',
+  cta_label VARCHAR(80) NOT NULL DEFAULT 'Contact Us',
+  cta_href VARCHAR(512) NOT NULL DEFAULT '/contact',
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS slices (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  sort_order INT NOT NULL DEFAULT 1,
+  title VARCHAR(120) NOT NULL,
+  icon VARCHAR(32) NOT NULL DEFAULT 'server',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_slices_order (sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS slice_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slice_id INT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 1,
+  title VARCHAR(160) NOT NULL,
+  description TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_slice_items_order (slice_id, sort_order, id),
+  CONSTRAINT fk_slice_items_slice
+    FOREIGN KEY (slice_id) REFERENCES slices(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS nav_links (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  sort_order INT NOT NULL DEFAULT 1,
+  label VARCHAR(120) NOT NULL,
+  href VARCHAR(512) NOT NULL,
+  description VARCHAR(255) NOT NULL DEFAULT '',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_nav_links_order (sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(160) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
