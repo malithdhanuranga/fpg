@@ -15,6 +15,7 @@ interface MobileShowcaseProps {
   onPrev: () => void;
   onNext: () => void;
   onOpenDrawer: () => void;
+  onExplorePillar?: () => void;
 }
 
 function renderSliceList(slice: WheelSlice) {
@@ -55,6 +56,7 @@ export function MobileShowcase({
   onPrev,
   onNext,
   onOpenDrawer,
+  onExplorePillar,
 }: MobileShowcaseProps) {
   const sliceCount = Math.max(slices.length, 1);
   const stepDeg = 360 / sliceCount;
@@ -308,6 +310,18 @@ export function MobileShowcase({
               </>
             )}
           </div>
+
+          {onExplorePillar && (
+            <div style={{ textAlign: 'center', position: 'relative', zIndex: 2 }}>
+              <button
+                type="button"
+                className="projection-cone__explore"
+                onClick={onExplorePillar}
+              >
+                Explore {activeSlice.title} →
+              </button>
+            </div>
+          )}
         </main>
       )}
     </div>

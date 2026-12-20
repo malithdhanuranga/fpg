@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SLICE_SLUGS } from '../data/sitePagesData';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { CmsContent } from '../types/cms';
 import { LeftRail } from '../components/LeftRail';
@@ -13,7 +14,7 @@ interface LandingPageProps {
   systemTheme: ResolvedTheme;
   resolvedTheme: ResolvedTheme;
   onThemeChange: (next: ThemePreference) => void;
-  onNavigateContact: () => void;
+  onNavigate: (path: string) => void;
 }
 
 export function LandingPage({
@@ -22,7 +23,7 @@ export function LandingPage({
   systemTheme,
   resolvedTheme,
   onThemeChange,
-  onNavigateContact,
+  onNavigate,
 }: LandingPageProps) {
   const { settings, slices, navLinks } = content;
   const sliceCount = Math.max(slices.length, 1);
@@ -178,7 +179,7 @@ export function LandingPage({
         resolvedTheme={resolvedTheme}
         onThemeChange={onThemeChange}
         onSelectSlice={selectSlice}
-        onNavigateContact={onNavigateContact}
+        onNavigate={onNavigate}
       />
 
       {/* Desktop Full-Viewport Radial Presentation */}
@@ -209,7 +210,13 @@ export function LandingPage({
           </div>
 
           {activeSlice && (
-            <ProjectionCone slice={activeSlice} sliceNumber={activeIndex + 1} />
+            <ProjectionCone
+              slice={activeSlice}
+              sliceNumber={activeIndex + 1}
+              onExplorePillar={() =>
+                onNavigate(`/solutions/${SLICE_SLUGS[activeIndex] || SLICE_SLUGS[0]}`)
+              }
+            />
           )}
         </main>
       </div>
@@ -228,6 +235,9 @@ export function LandingPage({
         onPrev={stepPrev}
         onNext={stepNext}
         onOpenDrawer={() => setDrawerOpen(true)}
+        onExplorePillar={() =>
+          onNavigate(`/solutions/${SLICE_SLUGS[activeIndex] || SLICE_SLUGS[0]}`)
+        }
       />
     </div>
   );

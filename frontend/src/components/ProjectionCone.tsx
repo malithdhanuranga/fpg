@@ -3,13 +3,14 @@ import type { WheelSlice } from '../types/cms';
 interface ProjectionConeProps {
   slice: WheelSlice;
   sliceNumber: number;
+  onExplorePillar?: () => void;
 }
 
 /**
  * Right-side dark spotlight projection cone with concentric dashed orbital arc,
  * numbered circular badges (01–05), and two-column structured rows.
  */
-export function ProjectionCone({ slice, sliceNumber }: ProjectionConeProps) {
+export function ProjectionCone({ slice, sliceNumber, onExplorePillar }: ProjectionConeProps) {
   const items = slice.items;
   const itemCount = Math.max(items.length, 1);
 
@@ -88,6 +89,29 @@ export function ProjectionCone({ slice, sliceNumber }: ProjectionConeProps) {
               </li>
             );
           })}
+          {onExplorePillar && (
+            <li
+              className="projection-cone__row"
+              style={
+                {
+                  '--row-index': items.length,
+                  '--curve-offset': '0px',
+                } as React.CSSProperties
+              }
+            >
+              <span aria-hidden="true" />
+              <span aria-hidden="true" />
+              <div>
+                <button
+                  type="button"
+                  className="projection-cone__explore"
+                  onClick={onExplorePillar}
+                >
+                  Explore {slice.title} →
+                </button>
+              </div>
+            </li>
+          )}
         </ol>
       </div>
     </section>

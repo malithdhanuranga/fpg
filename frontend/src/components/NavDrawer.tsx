@@ -16,7 +16,7 @@ interface NavDrawerProps {
   resolvedTheme: ResolvedTheme;
   onThemeChange: (next: ThemePreference) => void;
   onSelectSlice: (index: number) => void;
-  onNavigateContact: () => void;
+  onNavigate: (path: string) => void;
 }
 
 /**
@@ -36,7 +36,7 @@ export function NavDrawer({
   resolvedTheme,
   onThemeChange,
   onSelectSlice,
-  onNavigateContact,
+  onNavigate,
 }: NavDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -144,6 +144,11 @@ export function NavDrawer({
     }
   }, [open]);
 
+  const goRoute = (path: string) => {
+    slideClose();
+    window.setTimeout(() => onNavigate(path), 160);
+  };
+
   const handleLinkClick = (link: NavLink) => {
     const sliceMatch = link.href.match(/^#slice-(\d+)$/);
     if (sliceMatch) {
@@ -152,6 +157,10 @@ export function NavDrawer({
         onSelectSlice(idx);
       }
       slideClose();
+      return;
+    }
+    if (link.href.startsWith('/')) {
+      goRoute(link.href);
       return;
     }
     slideClose();
@@ -222,6 +231,20 @@ export function NavDrawer({
               </ul>
             </div>
 
+            <div className="drawer-section">
+              <h2 className="drawer-section__heading">Explore FPG</h2>
+              <ul className="drawer-slice-list">
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/solutions')}>Solutions Hub</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/services')}>Value-Added Services</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/brands')}>OEM Brand Portfolio</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/partners')}>Partner Ecosystem</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/resources')}>Case Studies & Brochures</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/about')}>About Us</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/esg')}>ESG & Governance</button></li>
+                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/careers')}>Careers</button></li>
+              </ul>
+            </div>
+
             {navLinks.length > 0 && (
               <div className="drawer-section">
                 <h2 className="drawer-section__heading">Quick Access</h2>
@@ -262,14 +285,11 @@ export function NavDrawer({
                   {settings.contactPhone}
                 </a>
               </div>
-              {settings.ctaHref === '/contact' ? (
+              {settings.ctaHref.startsWith('/') ? (
                 <button
                   type="button"
                   className="drawer-cta"
-                  onClick={() => {
-                    slideClose();
-                    window.setTimeout(() => onNavigateContact(), 160);
-                  }}
+                  onClick={() => goRoute(settings.ctaHref)}
                 >
                   {settings.ctaLabel}
                 </button>

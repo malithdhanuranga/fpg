@@ -9,6 +9,7 @@ import { checkDbHealth } from './config/db.js';
 import { authRouter } from './routes/auth.js';
 import { contentRouter } from './routes/content.js';
 import { adminRouter } from './routes/admin.js';
+import { publicFormsRouter } from './routes/publicForms.js';
 
 dotenv.config();
 
@@ -46,6 +47,7 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/content', contentRouter);
+app.use('/api/public', publicFormsRouter);
 app.use('/api/admin', adminRouter);
 
 // Serve built React frontend in production if frontend/dist exists

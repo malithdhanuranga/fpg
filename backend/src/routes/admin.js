@@ -235,3 +235,25 @@ adminRouter.delete('/nav-links/:id', async (req, res, next) => {
     return next(err);
   }
 });
+
+adminRouter.get('/inquiries', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT * FROM inquiries ORDER BY created_at DESC, id DESC LIMIT 100',
+    );
+    return res.json(rows);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+adminRouter.get('/partner-applications', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT * FROM partner_applications ORDER BY created_at DESC, id DESC LIMIT 100',
+    );
+    return res.json(rows);
+  } catch (err) {
+    return next(err);
+  }
+});

@@ -1,22 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPublicContent } from './api/cmsClient';
+import { PageLayout } from './components/PageLayout';
 import { DEFAULT_CMS_CONTENT } from './data/defaultContent';
 import { useTheme } from './hooks/useTheme';
+import { AboutPage } from './pages/AboutPage';
 import { AdminPage } from './pages/AdminPage';
+import { BecomePartnerPage } from './pages/BecomePartnerPage';
+import { BrandsPage } from './pages/BrandsPage';
+import { CareersPage } from './pages/CareersPage';
 import { ContactPage } from './pages/ContactPage';
+import { EsgPage } from './pages/EsgPage';
 import { LandingPage } from './pages/LandingPage';
+import { LegalPage } from './pages/LegalPage';
+import { PartnersPage } from './pages/PartnersPage';
+import { ResourcesPage } from './pages/ResourcesPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { SolutionDetailPage } from './pages/SolutionDetailPage';
+import { SolutionsPage } from './pages/SolutionsPage';
 import type { CmsContent } from './types/cms';
 
-type RouteView = 'landing' | 'contact' | 'admin';
-
-function readRoute(): RouteView {
-  if (window.location.pathname.startsWith('/admin')) return 'admin';
-  if (window.location.pathname.startsWith('/contact')) return 'contact';
-  return 'landing';
+function readFullLocation() {
+  return {
+    pathname: window.location.pathname || '/',
+    search: window.location.search || '',
+  };
 }
 
 export function App() {
-  const [route, setRoute] = useState<RouteView>(readRoute);
+  const [loc, setLoc] = useState(readFullLocation);
   const [content, setContent] = useState<CmsContent>(DEFAULT_CMS_CONTENT);
   const { preference, systemTheme, resolvedTheme, setPreference } = useTheme();
 
@@ -30,22 +41,27 @@ export function App() {
   }, [loadContent]);
 
   useEffect(() => {
-    const onPopState = () => setRoute(readRoute());
+    const onPopState = () => setLoc(readFullLocation());
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const navigate = (next: RouteView) => {
-    const path = next === 'admin' ? '/admin' : next === 'contact' ? '/contact' : '/';
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
+  const navigate = useCallback((to: string) => {
+    const url = new URL(to, window.location.origin);
+    const nextPath = url.pathname;
+    const nextSearch = url.search;
+    if (window.location.pathname !== nextPath || window.location.search !== nextSearch) {
+      window.history.pushState({}, '', `${nextPath}${nextSearch}`);
     }
-    setRoute(next);
-  };
+    setLoc({ pathname: nextPath, search: nextSearch });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const isAdmin = loc.pathname.startsWith('/admin');
 
   useEffect(() => {
     let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (route === 'admin') {
+    if (isAdmin) {
       if (!robotsMeta) {
         robotsMeta = document.createElement('meta');
         robotsMeta.name = 'robots';
@@ -55,9 +71,9 @@ export function App() {
     } else if (robotsMeta) {
       robotsMeta.remove();
     }
-  }, [route]);
+  }, [isAdmin]);
 
-  if (route === 'admin') {
+  if (isAdmin) {
     return (
       <AdminPage
         content={content}
@@ -66,33 +82,93 @@ export function App() {
         resolvedTheme={resolvedTheme}
         onThemeChange={setPreference}
         onRefreshContent={loadContent}
-        onNavigateHome={() => navigate('landing')}
+        onNavigateHome={() => navigate('/')}
       />
     );
   }
 
-  if (route === 'contact') {
+  if (loc.pathname === '/' || loc.pathname === '') {
     return (
-      <ContactPage
-        settings={content.settings}
+      <LandingPage
+        content={content}
         themePreference={preference}
         systemTheme={systemTheme}
         resolvedTheme={resolvedTheme}
         onThemeChange={setPreference}
-        onNavigateHome={() => navigate('landing')}
+        onNavigate={navigate}
       />
     );
   }
 
+  const renderInnerPage = () => {
+    const p = loc.pathname.replace(/\/+$/, '') || '/';
+
+    if (p === '/about') {
+      return <AboutPage settings={content.settings} onNavigate={navigate} />;
+    }
+    if (p === '/solutions') {
+      return <SolutionsPage slices={content.slices} onNavigate={navigate} />;
+    }
+    if (p.startsWith('/solutions/')) {
+      const slug = p.slice('/solutions/'.length);
+      return <SolutionDetailPage slug={slug} slices={content.slices} onNavigate={navigate} />;
+    }
+    if (p === '/services') {
+      return <ServicesPage onNavigate={navigate} />;
+    }
+    if (p === '/brands') {
+      return <BrandsPage onNavigate={navigate} />;
+    }
+    if (p === '/partners') {
+      return <PartnersPage onNavigate={navigate} />;
+    }
+    if (p === '/become-a-partner') {
+      return <BecomePartnerPage settings={content.settings} />;
+    }
+    if (p === '/resources') {
+      return <ResourcesPage onNavigate={navigate} />;
+    }
+    if (p === '/esg') {
+      return <EsgPage settings={content.settings} />;
+    }
+    if (p === '/careers') {
+      return <CareersPage settings={content.settings} />;
+    }
+    if (p === '/contact') {
+      const params = new URLSearchParams(loc.search);
+      return (
+        <ContactPage
+          settings={content.settings}
+          initialCategory={params.get('category') || undefined}
+        />
+      );
+    }
+    if (p === '/privacy-policy') {
+      return <LegalPage type="privacy" settings={content.settings} />;
+    }
+    if (p === '/terms-and-conditions') {
+      return <LegalPage type="terms" settings={content.settings} />;
+    }
+    if (p === '/quality-assurance-policy') {
+      return <LegalPage type="quality" settings={content.settings} />;
+    }
+
+    // Fallback: route unknown paths cleanly to Solutions hub
+    return <SolutionsPage slices={content.slices} onNavigate={navigate} />;
+  };
+
   return (
-    <LandingPage
-      content={content}
+    <PageLayout
+      settings={content.settings}
+      currentPath={loc.pathname}
       themePreference={preference}
       systemTheme={systemTheme}
       resolvedTheme={resolvedTheme}
       onThemeChange={setPreference}
-      onNavigateContact={() => navigate('contact')}
-    />
+      onNavigate={navigate}
+    >
+      {renderInnerPage()}
+    </PageLayout>
   );
 }
 
