@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { SLICE_SLUGS } from '../data/sitePagesData';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { NavLink, SiteSettings, WheelSlice } from '../types/cms';
-import { solveGearTrain, type GearNodeSpec } from '../utils/gearPhysics';
 import { FpgLogo } from './FpgLogo';
 import { GEAR_NAV_ROUTES, GearNavDial, matchRouteIndex } from './GearNavDial';
 import { LeftRail } from './LeftRail';
+import { MobileGearCrown } from './MobileGearCrown';
 import { NavDrawer } from './NavDrawer';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
@@ -21,12 +21,6 @@ interface PageLayoutProps {
   onNavigate: (path: string) => void;
   children: React.ReactNode;
 }
-
-const MOBILE_RIBBON_GEARS: GearNodeSpec[] = [
-  { id: 'mr-1', parentId: 'main', teeth: 10, bearingDeg: 10, spokeCount: 5, depth: 'near' },
-  { id: 'mr-2', parentId: 'mr-1', teeth: 16, bearingDeg: -14, spokeCount: 6, depth: 'mid' },
-  { id: 'mr-3', parentId: 'main', teeth: 12, bearingDeg: 170, spokeCount: 5, depth: 'mid' },
-];
 
 export function PageLayout({
   settings,
@@ -55,18 +49,6 @@ export function PageLayout({
     const nextIdx = (((routeIdx + delta) % len) + len) % len;
     onNavigate(GEAR_NAV_ROUTES[nextIdx].path);
   };
-
-  // Compact interlocking gear ribbon for mobile inner-page header
-  const mobileRibbon = useMemo(
-    () =>
-      solveGearTrain(
-        { cx: 190, cy: 12, teeth: 18, pitchR: 46, phaseDeg: 0 },
-        MOBILE_RIBBON_GEARS,
-      ),
-    [],
-  );
-  const mobileRibbonAngle = -routeIdx * 28;
-  const mobileAllGears = [mobileRibbon.mainGear, ...mobileRibbon.satellites];
 
   return (
     <div className="inner-shell">
@@ -110,7 +92,7 @@ export function PageLayout({
         />
       </div>
 
-      {/* Mobile & Tablet Sticky Mechanical Bar (< 960px) */}
+      {/* Mobile & Tablet Sticky Top Utility Bar (< 960px) */}
       <header className="inner-mobile-bar">
         <div className="inner-mobile-bar__top">
           <button
@@ -126,18 +108,7 @@ export function PageLayout({
             </span>
           </button>
 
-          <button
-            type="button"
-            className="site-header__brand"
-            onClick={() => onNavigate('/')}
-            aria-label={`Return to ${settings.companyName} home`}
-          >
-            <FpgLogo
-              variant={resolvedTheme === 'light' ? 'light' : 'dark'}
-              title={settings.hubTitle}
-              className="inner-mobile-bar__logo"
-            />
-          </button>
+          <span className="mobile-header__rail-label">{settings.railLabel}</span>
 
           <ThemeSwitcher
             preference={themePreference}
@@ -146,52 +117,15 @@ export function PageLayout({
             variant="compact"
           />
         </div>
-
-        {/* Peeking mechanical gear ribbon + orbital notch strip */}
-        <div className="inner-mobile-gear-strip">
-          <svg
-            viewBox="0 0 380 56"
-            className="inner-mobile-gear-strip__svg"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-          >
-            {mobileAllGears.map((gear) => {
-              const angle = mobileRibbonAngle * gear.ratio + gear.phaseDeg;
-              return (
-                <g
-                  key={gear.id}
-                  className={`gear-turret__gear radial-wheel__satellite-gear--${gear.depth}`}
-                  style={{
-                    transform: `rotate(${angle.toFixed(2)}deg)`,
-                    transformOrigin: `${gear.cx.toFixed(2)}px ${gear.cy.toFixed(2)}px`,
-                  }}
-                >
-                  <path d={gear.path} className="radial-wheel__satellite-path" />
-                  <circle cx={gear.cx} cy={gear.cy} r={gear.hubR} className="radial-wheel__satellite-hub" />
-                </g>
-              );
-            })}
-          </svg>
-
-          <nav className="inner-mobile-notches" aria-label="Site sections">
-            {GEAR_NAV_ROUTES.map((route, idx) => {
-              const isActive = idx === routeIdx;
-              return (
-                <button
-                  key={route.path}
-                  type="button"
-                  className={`inner-mobile-notch ${isActive ? 'is-active' : ''}`}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onNavigate(route.path)}
-                >
-                  <span className="inner-mobile-notch__code">{route.code}</span>
-                  <span>{route.shortLabel}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
       </header>
+
+      {/* Prominent Portrait Mechanical Gear Crown for Mobile & Tablet (< 960px) */}
+      <MobileGearCrown
+        hubTitle={settings.hubTitle}
+        currentPath={currentPath}
+        onNavigate={onNavigate}
+        onStepPage={stepPage}
+      />
 
       {/* Main Mechanical Workspace: Left-Docked Gear Turret + Translucent Frosted Content Beam */}
       <div className="inner-workspace">
