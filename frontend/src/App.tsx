@@ -160,6 +160,8 @@ export function App() {
   return (
     <PageLayout
       settings={content.settings}
+      slices={content.slices}
+      navLinks={content.navLinks}
       currentPath={loc.pathname}
       themePreference={preference}
       systemTheme={systemTheme}

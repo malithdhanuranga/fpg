@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { SLICE_SLUGS } from '../data/sitePagesData';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
-import type { SiteSettings } from '../types/cms';
+import type { NavLink, SiteSettings, WheelSlice } from '../types/cms';
+import { solveGearTrain, type GearNodeSpec } from '../utils/gearPhysics';
 import { FpgLogo } from './FpgLogo';
+import { GEAR_NAV_ROUTES, GearNavDial, matchRouteIndex } from './GearNavDial';
+import { LeftRail } from './LeftRail';
+import { NavDrawer } from './NavDrawer';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
 interface PageLayoutProps {
   settings: SiteSettings;
+  slices: WheelSlice[];
+  navLinks: NavLink[];
   currentPath: string;
   themePreference: ThemePreference;
   systemTheme: ResolvedTheme;
@@ -15,17 +22,16 @@ interface PageLayoutProps {
   children: React.ReactNode;
 }
 
-const TOP_NAV_ITEMS = [
-  { label: 'Solutions', path: '/solutions' },
-  { label: 'Services', path: '/services' },
-  { label: 'Brands', path: '/brands' },
-  { label: 'Partners', path: '/partners' },
-  { label: 'Resources', path: '/resources' },
-  { label: 'About', path: '/about' },
+const MOBILE_RIBBON_GEARS: GearNodeSpec[] = [
+  { id: 'mr-1', parentId: 'main', teeth: 10, bearingDeg: 10, spokeCount: 5, depth: 'near' },
+  { id: 'mr-2', parentId: 'mr-1', teeth: 16, bearingDeg: -14, spokeCount: 6, depth: 'mid' },
+  { id: 'mr-3', parentId: 'main', teeth: 12, bearingDeg: 170, spokeCount: 5, depth: 'mid' },
 ];
 
 export function PageLayout({
   settings,
+  slices,
+  navLinks,
   currentPath,
   themePreference,
   systemTheme,
@@ -34,20 +40,37 @@ export function PageLayout({
   onNavigate,
   children,
 }: PageLayoutProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const routeIdx = matchRouteIndex(currentPath);
+  const currentRoute = GEAR_NAV_ROUTES[routeIdx] ?? GEAR_NAV_ROUTES[1];
 
   const effectiveBackdropUrl =
     resolvedTheme === 'light' && settings.backdropUrl === '/assets/fpg-backdrop.jpg'
       ? '/assets/fpg-backdrop-light.jpg'
       : settings.backdropUrl;
 
-  const go = (path: string) => {
-    setMobileMenuOpen(false);
-    onNavigate(path);
+  const stepPage = (delta: number) => {
+    const len = GEAR_NAV_ROUTES.length;
+    const nextIdx = (((routeIdx + delta) % len) + len) % len;
+    onNavigate(GEAR_NAV_ROUTES[nextIdx].path);
   };
+
+  // Compact interlocking gear ribbon for mobile inner-page header
+  const mobileRibbon = useMemo(
+    () =>
+      solveGearTrain(
+        { cx: 190, cy: 12, teeth: 18, pitchR: 46, phaseDeg: 0 },
+        MOBILE_RIBBON_GEARS,
+      ),
+    [],
+  );
+  const mobileRibbonAngle = -routeIdx * 28;
+  const mobileAllGears = [mobileRibbon.mainGear, ...mobileRibbon.satellites];
 
   return (
     <div className="inner-shell">
+      {/* Full-bleed dark/daylight FPG enterprise hardware backdrop */}
       <div
         className="fpg-stage__backdrop inner-shell__backdrop"
         style={{ backgroundImage: `url("${effectiveBackdropUrl}")` }}
@@ -55,164 +78,225 @@ export function PageLayout({
       />
       <div className="inner-shell__scrim" aria-hidden="true" />
 
-      <header className="site-header">
-        <div className="site-header__inner">
+      {/* Universal Slide-Out Side Navigation Drawer (available on EVERY page) */}
+      <NavDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        settings={settings}
+        slices={slices}
+        navLinks={navLinks}
+        activeIndex={0}
+        themePreference={themePreference}
+        systemTheme={systemTheme}
+        resolvedTheme={resolvedTheme}
+        onThemeChange={onThemeChange}
+        onSelectSlice={(idx) => {
+          const slug = SLICE_SLUGS[idx] || SLICE_SLUGS[0];
+          onNavigate(`/solutions/${slug}`);
+        }}
+        onNavigate={onNavigate}
+      />
+
+      {/* Desktop Mechanical Layout: Fixed LeftRail + Left-Docked GearNavDial + Translucent Projection Stage */}
+      <div className="inner-desktop-rail">
+        <LeftRail
+          railLabel={`${settings.railLabel} · ${currentRoute.shortLabel}`}
+          activeIndex={routeIdx}
+          totalSlices={GEAR_NAV_ROUTES.length}
+          isDrawerOpen={drawerOpen}
+          onOpenDrawer={() => setDrawerOpen(true)}
+          onPrev={() => stepPage(-1)}
+          onNext={() => stepPage(1)}
+        />
+      </div>
+
+      {/* Mobile & Tablet Sticky Mechanical Bar (< 960px) */}
+      <header className="inner-mobile-bar">
+        <div className="inner-mobile-bar__top">
+          <button
+            type="button"
+            className="mobile-header__menu"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+          >
+            <span className="left-rail__bars" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+
           <button
             type="button"
             className="site-header__brand"
-            onClick={() => go('/')}
+            onClick={() => onNavigate('/')}
             aria-label={`Return to ${settings.companyName} home`}
           >
             <FpgLogo
               variant={resolvedTheme === 'light' ? 'light' : 'dark'}
               title={settings.hubTitle}
-              className="site-header__logo"
+              className="inner-mobile-bar__logo"
             />
           </button>
 
-          <nav className="site-header__nav" aria-label="Main navigation">
-            {TOP_NAV_ITEMS.map((item) => {
-              const isActive =
-                currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+          <ThemeSwitcher
+            preference={themePreference}
+            systemTheme={systemTheme}
+            onChange={onThemeChange}
+            variant="compact"
+          />
+        </div>
+
+        {/* Peeking mechanical gear ribbon + orbital notch strip */}
+        <div className="inner-mobile-gear-strip">
+          <svg
+            viewBox="0 0 380 56"
+            className="inner-mobile-gear-strip__svg"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            {mobileAllGears.map((gear) => {
+              const angle = mobileRibbonAngle * gear.ratio + gear.phaseDeg;
+              return (
+                <g
+                  key={gear.id}
+                  className={`gear-turret__gear radial-wheel__satellite-gear--${gear.depth}`}
+                  style={{
+                    transform: `rotate(${angle.toFixed(2)}deg)`,
+                    transformOrigin: `${gear.cx.toFixed(2)}px ${gear.cy.toFixed(2)}px`,
+                  }}
+                >
+                  <path d={gear.path} className="radial-wheel__satellite-path" />
+                  <circle cx={gear.cx} cy={gear.cy} r={gear.hubR} className="radial-wheel__satellite-hub" />
+                </g>
+              );
+            })}
+          </svg>
+
+          <nav className="inner-mobile-notches" aria-label="Site sections">
+            {GEAR_NAV_ROUTES.map((route, idx) => {
+              const isActive = idx === routeIdx;
               return (
                 <button
-                  key={item.path}
+                  key={route.path}
                   type="button"
-                  className={`site-header__link ${isActive ? 'is-active' : ''}`}
-                  onClick={() => go(item.path)}
+                  className={`inner-mobile-notch ${isActive ? 'is-active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => onNavigate(route.path)}
                 >
-                  {item.label}
+                  <span className="inner-mobile-notch__code">{route.code}</span>
+                  <span>{route.shortLabel}</span>
                 </button>
               );
             })}
           </nav>
-
-          <div className="site-header__actions">
-            <ThemeSwitcher
-              preference={themePreference}
-              systemTheme={systemTheme}
-              onChange={onThemeChange}
-              variant="compact"
-            />
-            <button
-              type="button"
-              className="admin-btn admin-btn--primary site-header__cta"
-              onClick={() => go('/contact')}
-            >
-              {settings.ctaLabel}
-            </button>
-            <button
-              type="button"
-              className="site-header__mobile-toggle"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((v) => !v)}
-            >
-              <span className="left-rail__bars" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-            </button>
-          </div>
         </div>
-
-        {mobileMenuOpen && (
-          <nav className="site-header__mobile-menu" aria-label="Mobile navigation">
-            <button type="button" className="site-header__mobile-link" onClick={() => go('/')}>
-              Interactive Overview
-            </button>
-            {TOP_NAV_ITEMS.map((item) => (
-              <button
-                key={item.path}
-                type="button"
-                className={`site-header__mobile-link ${
-                  currentPath === item.path || currentPath.startsWith(`${item.path}/`)
-                    ? 'is-active'
-                    : ''
-                }`}
-                onClick={() => go(item.path)}
-              >
-                {item.label}
-              </button>
-            ))}
-            <button type="button" className="site-header__mobile-link" onClick={() => go('/esg')}>
-              ESG & Governance
-            </button>
-            <button type="button" className="site-header__mobile-link" onClick={() => go('/careers')}>
-              Careers
-            </button>
-            <button type="button" className="site-header__mobile-link" onClick={() => go('/contact')}>
-              {settings.ctaLabel}
-            </button>
-          </nav>
-        )}
       </header>
 
-      <main className="inner-main">{children}</main>
+      {/* Main Mechanical Workspace: Left-Docked Gear Turret + Translucent Frosted Content Beam */}
+      <div className="inner-workspace">
+        <GearNavDial
+          hubTitle={settings.hubTitle}
+          currentPath={currentPath}
+          onNavigate={onNavigate}
+        />
 
-      <footer className="site-footer">
-        <div className="site-footer__inner">
-          <div className="site-footer__brand-col">
-            <FpgLogo
-              variant={resolvedTheme === 'light' ? 'light' : 'dark'}
-              title={settings.hubTitle}
-              className="site-footer__logo"
-            />
-            <p className="site-footer__summary">
-              {settings.companyName} supplies enterprise hardware, cloud and cybersecurity stacks,
-              clean energy systems, and precision 3PL logistics for partners and enterprise buyers.
-            </p>
-            <div className="site-footer__direct">
-              <a href={`tel:${settings.contactPhone.replace(/\s+/g, '')}`}>
-                {settings.contactPhone}
-              </a>
-              <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
+        <div className="inner-beam-stage">
+          <div className="inner-beam-stage__cone" aria-hidden="true" />
+
+          {/* Subtle top utility bar inside the frosted stage */}
+          <div className="inner-stage-util">
+            <div className="inner-stage-util__crumb">
+              <button type="button" onClick={() => onNavigate('/')}>
+                FPG Dial
+              </button>
+              <span aria-hidden="true">/</span>
+              <span>{currentRoute.label}</span>
+            </div>
+
+            <div className="inner-stage-util__right">
+              <ThemeSwitcher
+                preference={themePreference}
+                systemTheme={systemTheme}
+                onChange={onThemeChange}
+                variant="compact"
+              />
+              <button
+                type="button"
+                className="admin-btn admin-btn--primary"
+                onClick={() => onNavigate('/contact')}
+              >
+                {settings.ctaLabel}
+              </button>
             </div>
           </div>
 
-          <div className="site-footer__col">
-            <h3>Solutions</h3>
-            <ul>
-              <li><button type="button" onClick={() => go('/solutions/enterprise-infrastructure')}>Enterprise Infrastructure</button></li>
-              <li><button type="button" onClick={() => go('/solutions/cloud-and-ai')}>Cloud & AI</button></li>
-              <li><button type="button" onClick={() => go('/solutions/cybersecurity')}>Cybersecurity</button></li>
-              <li><button type="button" onClick={() => go('/solutions/endpoint-and-mobility')}>Endpoint & Mobility</button></li>
-              <li><button type="button" onClick={() => go('/solutions/energy-and-renewables')}>Energy & Renewables</button></li>
-            </ul>
-          </div>
+          <main className="inner-main">{children}</main>
 
-          <div className="site-footer__col">
-            <h3>Company</h3>
-            <ul>
-              <li><button type="button" onClick={() => go('/about')}>About FPG</button></li>
-              <li><button type="button" onClick={() => go('/services')}>Value-Added Services</button></li>
-              <li><button type="button" onClick={() => go('/brands')}>OEM Brands</button></li>
-              <li><button type="button" onClick={() => go('/esg')}>ESG & Governance</button></li>
-              <li><button type="button" onClick={() => go('/careers')}>Careers</button></li>
-            </ul>
-          </div>
+          <footer className="site-footer">
+            <div className="site-footer__inner">
+              <div className="site-footer__brand-col">
+                <FpgLogo
+                  variant={resolvedTheme === 'light' ? 'light' : 'dark'}
+                  title={settings.hubTitle}
+                  className="site-footer__logo"
+                />
+                <p className="site-footer__summary">
+                  {settings.companyName} — Value-added technology distribution, cloud and security
+                  stacks, clean energy systems, and precision 3PL staging.
+                </p>
+                <div className="site-footer__direct">
+                  <a href={`tel:${settings.contactPhone.replace(/\s+/g, '')}`}>
+                    {settings.contactPhone}
+                  </a>
+                  <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
+                </div>
+              </div>
 
-          <div className="site-footer__col">
-            <h3>Partners & Legal</h3>
-            <ul>
-              <li><button type="button" onClick={() => go('/partners')}>Partner Ecosystem</button></li>
-              <li><button type="button" onClick={() => go('/become-a-partner')}>Become a Partner</button></li>
-              <li><button type="button" onClick={() => go('/resources')}>Case Studies & Brochures</button></li>
-              <li><button type="button" onClick={() => go('/privacy-policy')}>Privacy Policy</button></li>
-              <li><button type="button" onClick={() => go('/terms-and-conditions')}>Terms & Conditions</button></li>
-              <li><button type="button" onClick={() => go('/quality-assurance-policy')}>Quality Assurance Policy</button></li>
-            </ul>
-          </div>
+              <div className="site-footer__col">
+                <h3>Solutions</h3>
+                <ul>
+                  <li><button type="button" onClick={() => onNavigate('/solutions/enterprise-infrastructure')}>Enterprise Infrastructure</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/solutions/cloud-and-ai')}>Cloud & AI</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/solutions/cybersecurity')}>Cybersecurity</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/solutions/endpoint-and-mobility')}>Endpoint & Mobility</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/solutions/energy-and-renewables')}>Energy & Renewables</button></li>
+                </ul>
+              </div>
+
+              <div className="site-footer__col">
+                <h3>Company</h3>
+                <ul>
+                  <li><button type="button" onClick={() => onNavigate('/about')}>About FPG</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/services')}>Services</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/brands')}>OEM Brands</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/esg')}>ESG & Governance</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/careers')}>Careers</button></li>
+                </ul>
+              </div>
+
+              <div className="site-footer__col">
+                <h3>Partners & Legal</h3>
+                <ul>
+                  <li><button type="button" onClick={() => onNavigate('/partners')}>Partner Ecosystem</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/become-a-partner')}>Become a Partner</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/resources')}>Resources</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/privacy-policy')}>Privacy Policy</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/terms-and-conditions')}>Terms & Conditions</button></li>
+                  <li><button type="button" onClick={() => onNavigate('/quality-assurance-policy')}>Quality Assurance</button></li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="site-footer__bottom">
+              <span>© {new Date().getFullYear()} {settings.companyName}. All rights reserved.</span>
+              <button type="button" className="site-footer__home-link" onClick={() => onNavigate('/')}>
+                Return to Interactive Radial Wheel
+              </button>
+            </div>
+          </footer>
         </div>
-
-        <div className="site-footer__bottom">
-          <span>© {new Date().getFullYear()} {settings.companyName}. All rights reserved.</span>
-          <button type="button" className="site-footer__home-link" onClick={() => go('/')}>
-            Interactive Radial View
-          </button>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }
