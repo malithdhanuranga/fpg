@@ -1,10 +1,14 @@
 export type SliceIconKey =
   | 'server'
+  | 'cloud'
+  | 'security'
+  | 'mobility'
+  | 'energy'
+  | 'logistics'
+  | 'partners'
   | 'network'
   | 'sourcing'
-  | 'logistics'
   | 'supply'
-  | 'partners'
   | 'lifecycle';
 
 export interface SliceItem {

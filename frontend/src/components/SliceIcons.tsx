@@ -34,6 +34,37 @@ export function SliceIcon({ icon, size = 24, className = '' }: SliceIconProps) {
           <line x1="12" y1="17" x2="12" y2="21" />
         </svg>
       );
+    case 'cloud':
+      return (
+        <svg {...common}>
+          <path d="M6.5 18.5h11a4 4 0 0 0 .8-7.92A5.5 5.5 0 0 0 7.6 8.8 3.8 3.8 0 0 0 6.5 18.5z" />
+          <circle cx="10" cy="14" r="1" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="12.5" r="1" fill="currentColor" stroke="none" />
+          <line x1="10.8" y1="13.7" x2="13.7" y2="12.8" />
+        </svg>
+      );
+    case 'security':
+      return (
+        <svg {...common}>
+          <path d="M12 3l7.5 3.2v5.4c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V6.2L12 3z" />
+          <polyline points="8.8 12.2 11 14.4 15.5 9.8" />
+        </svg>
+      );
+    case 'mobility':
+      return (
+        <svg {...common}>
+          <rect x="3" y="4.5" width="12.5" height="9.5" rx="1.5" />
+          <line x1="1.5" y1="16.5" x2="13" y2="16.5" />
+          <rect x="14.5" y="9" width="6.5" height="11" rx="1.4" />
+          <circle cx="17.75" cy="17.6" r="0.65" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'energy':
+      return (
+        <svg {...common}>
+          <polygon points="13 2.5 5.5 13 11.5 13 10.5 21.5 18.5 11 12.5 11 13 2.5" />
+        </svg>
+      );
     case 'network':
       return (
         <svg {...common}>
@@ -97,11 +128,15 @@ export function SliceIcon({ icon, size = 24, className = '' }: SliceIconProps) {
 }
 
 export const SLICE_ICON_OPTIONS: { value: SliceIconKey; label: string }[] = [
-  { value: 'server', label: 'Servers & Compute' },
+  { value: 'server', label: 'Enterprise Infrastructure' },
+  { value: 'cloud', label: 'Cloud & AI' },
+  { value: 'security', label: 'Cybersecurity' },
+  { value: 'mobility', label: 'Endpoint & Mobility' },
+  { value: 'energy', label: 'Energy & Renewables' },
+  { value: 'logistics', label: 'Supply Chain & Logistics' },
+  { value: 'partners', label: 'Partner Ecosystem' },
   { value: 'network', label: 'Networking & Fiber' },
   { value: 'sourcing', label: 'OEM Sourcing' },
-  { value: 'logistics', label: 'Staging & Logistics' },
   { value: 'supply', label: 'Supply Chain Control' },
-  { value: 'partners', label: 'Partner Enablement' },
   { value: 'lifecycle', label: 'Lifecycle & RMA' },
 ];

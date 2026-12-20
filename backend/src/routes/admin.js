@@ -7,11 +7,15 @@ adminRouter.use(requireAdminAuth);
 
 const VALID_ICONS = new Set([
   'server',
+  'cloud',
+  'security',
+  'mobility',
+  'energy',
+  'logistics',
+  'partners',
   'network',
   'sourcing',
-  'logistics',
   'supply',
-  'partners',
   'lifecycle',
 ]);
 

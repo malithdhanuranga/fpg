@@ -25,7 +25,7 @@ export function ContactPage({
   const [company, setCompany] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [category, setCategory] = useState('Enterprise Hardware');
+  const [category, setCategory] = useState('Enterprise Infrastructure');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
@@ -187,13 +187,13 @@ export function ContactPage({
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 >
-                  <option value="Enterprise Hardware">Enterprise Hardware</option>
-                  <option value="Networking & Fiber">Networking & Fiber</option>
-                  <option value="OEM Sourcing">OEM Sourcing</option>
-                  <option value="Staging & Logistics">Staging & Logistics</option>
-                  <option value="Supply Chain Control">Supply Chain Control</option>
-                  <option value="Partner Enablement">Partner Enablement</option>
-                  <option value="Lifecycle & RMA">Lifecycle & RMA</option>
+                  <option value="Enterprise Infrastructure">Enterprise Infrastructure</option>
+                  <option value="Cloud & AI">Cloud & AI</option>
+                  <option value="Cybersecurity">Cybersecurity</option>
+                  <option value="Endpoint & Mobility">Endpoint & Mobility</option>
+                  <option value="Energy & Renewables">Energy & Renewables</option>
+                  <option value="Supply Chain & Logistics">Supply Chain & Logistics</option>
+                  <option value="Partner Ecosystem">Partner Ecosystem</option>
                 </select>
               </div>
 
