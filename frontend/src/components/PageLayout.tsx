@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SLICE_SLUGS } from '../data/sitePagesData';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { NavLink, SiteSettings, WheelSlice } from '../types/cms';
+import { ConnectivityBackdrop } from './ConnectivityBackdrop';
 import { FpgLogo } from './FpgLogo';
 import { GEAR_NAV_ROUTES, GearNavDial, matchRouteIndex } from './GearNavDial';
 import { LeftRail } from './LeftRail';
@@ -59,6 +60,7 @@ export function PageLayout({
         aria-hidden="true"
       />
       <div className="inner-shell__scrim" aria-hidden="true" />
+      <ConnectivityBackdrop resolvedTheme={resolvedTheme} />
 
       {/* Universal Slide-Out Side Navigation Drawer (available on EVERY page) */}
       <NavDrawer

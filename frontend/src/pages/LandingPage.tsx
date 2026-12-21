@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SLICE_SLUGS } from '../data/sitePagesData';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { CmsContent } from '../types/cms';
+import { ConnectivityBackdrop } from '../components/ConnectivityBackdrop';
 import { LeftRail } from '../components/LeftRail';
 import { MobileShowcase } from '../components/MobileShowcase';
 import { NavDrawer } from '../components/NavDrawer';
@@ -165,6 +166,7 @@ export function LandingPage({
         aria-hidden="true"
       />
       <div className="fpg-stage__scrim" aria-hidden="true" />
+      <ConnectivityBackdrop resolvedTheme={resolvedTheme} />
 
       {/* Accessible Navigation Drawer (Modern Web Guidance <dialog> pattern) */}
       <NavDrawer
