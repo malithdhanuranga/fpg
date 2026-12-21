@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { NavLink, SiteSettings, WheelSlice } from '../types/cms';
+import { buildGearPath } from '../utils/gearPhysics';
 import { FpgLogo } from './FpgLogo';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
@@ -43,6 +44,24 @@ export function NavDrawer({
   const sheetRef = useRef<HTMLElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const isClosingRef = useRef(false);
+
+  // Mathematically meshed decorative gear watermark for the mechanical drawer shell
+  const drawerGears = useMemo(() => {
+    const m = 11;
+    const n1 = 20;
+    const n2 = 12;
+    const r1 = (n1 * m) / 2; // 110
+    const r2 = (n2 * m) / 2; // 66
+    const cx1 = 210;
+    const cy1 = 210;
+    const bearingRad = (138 * Math.PI) / 180;
+    const cx2 = cx1 + Math.cos(bearingRad) * (r1 + r2);
+    const cy2 = cy1 + Math.sin(bearingRad) * (r1 + r2);
+    return {
+      g1: { cx: cx1, cy: cy1, r: r1, path: buildGearPath(cx1, cy1, n1, r1 - m * 1.05, r1 + m * 0.85) },
+      g2: { cx: cx2, cy: cy2, r: r2, path: buildGearPath(cx2, cy2, n2, r2 - m * 1.05, r2 + m * 0.85) },
+    };
+  }, []);
 
   const slideClose = () => {
     const dialog = dialogRef.current;
@@ -181,33 +200,68 @@ export function NavDrawer({
     >
       <div ref={scrollerRef} className="Drawer-scroller">
         <nav ref={sheetRef} className="Drawer-sheet">
+          {/* Mechanical meshed gear-wheel watermark framing the slide-out drawer */}
+          <svg
+            className="drawer-gear-bg"
+            viewBox="0 0 260 360"
+            aria-hidden="true"
+          >
+            <g
+              className="drawer-gear-bg__wheel drawer-gear-bg__wheel--primary"
+              style={{ transformOrigin: `${drawerGears.g1.cx}px ${drawerGears.g1.cy}px` }}
+            >
+              <path d={drawerGears.g1.path} className="drawer-gear-bg__path" />
+              <circle cx={drawerGears.g1.cx} cy={drawerGears.g1.cy} r={drawerGears.g1.r * 0.72} className="drawer-gear-bg__ring" />
+              <circle cx={drawerGears.g1.cx} cy={drawerGears.g1.cy} r={drawerGears.g1.r * 0.3} className="drawer-gear-bg__ring" />
+            </g>
+            <g
+              className="drawer-gear-bg__wheel drawer-gear-bg__wheel--secondary"
+              style={{ transformOrigin: `${drawerGears.g2.cx}px ${drawerGears.g2.cy}px` }}
+            >
+              <path d={drawerGears.g2.path} className="drawer-gear-bg__path" />
+              <circle cx={drawerGears.g2.cx} cy={drawerGears.g2.cy} r={drawerGears.g2.r * 0.68} className="drawer-gear-bg__ring" />
+              <circle cx={drawerGears.g2.cx} cy={drawerGears.g2.cy} r={drawerGears.g2.r * 0.28} className="drawer-gear-bg__ring" />
+            </g>
+          </svg>
+
           <div className="drawer-header">
             <FpgLogo
               variant={resolvedTheme === 'light' ? 'light' : 'dark'}
               title={settings.hubTitle}
               className="drawer-logo"
             />
-            <button
-              ref={closeBtnRef}
-              type="button"
-              id="drawer-close"
-              className="drawer-close-btn"
-              aria-label="Close menu"
-              onClick={slideClose}
-            >
-              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <line x1="4" y1="4" x2="16" y2="16" />
-                <line x1="16" y1="4" x2="4" y2="16" />
-              </svg>
-            </button>
+            <div className="drawer-header__actions">
+              <ThemeSwitcher
+                preference={themePreference}
+                systemTheme={systemTheme}
+                onChange={onThemeChange}
+                variant="mini"
+              />
+              <button
+                ref={closeBtnRef}
+                type="button"
+                id="drawer-close"
+                className="drawer-close-btn"
+                aria-label="Close menu"
+                onClick={slideClose}
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <line x1="4" y1="4" x2="16" y2="16" />
+                  <line x1="16" y1="4" x2="4" y2="16" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div className="drawer-body">
             <p className="drawer-company">{settings.companyName}</p>
 
             <div className="drawer-section">
-              <h2 className="drawer-section__heading">Distribution Pillars</h2>
-              <ul className="drawer-slice-list">
+              <h2 className="drawer-section__heading">
+                <span className="drawer-section__cog" aria-hidden="true" />
+                <span>Distribution Pillars</span>
+              </h2>
+              <ul className="drawer-slice-list drawer-slice-list--orbital">
                 {slices.map((slice, idx) => {
                   const isActive = idx === activeIndex;
                   return (
@@ -220,7 +274,7 @@ export function NavDrawer({
                           slideClose();
                         }}
                       >
-                        <span className="drawer-slice-btn__num">
+                        <span className="drawer-slice-btn__badge">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span className="drawer-slice-btn__title">{slice.title}</span>
@@ -232,22 +286,28 @@ export function NavDrawer({
             </div>
 
             <div className="drawer-section">
-              <h2 className="drawer-section__heading">Explore FPG</h2>
-              <ul className="drawer-slice-list">
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/solutions')}>Solutions Hub</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/services')}>Value-Added Services</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/brands')}>OEM Brand Portfolio</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/partners')}>Partner Ecosystem</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/resources')}>Case Studies & Brochures</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/about')}>About Us</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/esg')}>ESG & Governance</button></li>
-                <li><button type="button" className="drawer-slice-btn" onClick={() => goRoute('/careers')}>Careers</button></li>
+              <h2 className="drawer-section__heading">
+                <span className="drawer-section__cog" aria-hidden="true" />
+                <span>Explore FPG</span>
+              </h2>
+              <ul className="drawer-slice-list drawer-explore-list">
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/solutions')}><span className="drawer-explore-btn__dot" aria-hidden="true" />Solutions Hub</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/services')}><span className="drawer-explore-btn__dot" aria-hidden="true" />Value-Added Services</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/brands')}><span className="drawer-explore-btn__dot" aria-hidden="true" />OEM Brand Portfolio</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/partners')}><span className="drawer-explore-btn__dot" aria-hidden="true" />Partner Ecosystem</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/resources')}><span className="drawer-explore-btn__dot" aria-hidden="true" />Case Studies &amp; Brochures</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/about')}><span className="drawer-explore-btn__dot" aria-hidden="true" />About Us</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/esg')}><span className="drawer-explore-btn__dot" aria-hidden="true" />ESG &amp; Governance</button></li>
+                <li><button type="button" className="drawer-explore-btn" onClick={() => goRoute('/careers')}><span className="drawer-explore-btn__dot" aria-hidden="true" />Careers</button></li>
               </ul>
             </div>
 
             {navLinks.length > 0 && (
               <div className="drawer-section">
-                <h2 className="drawer-section__heading">Quick Access</h2>
+                <h2 className="drawer-section__heading">
+                  <span className="drawer-section__cog" aria-hidden="true" />
+                  <span>Quick Access</span>
+                </h2>
                 <ul className="drawer-nav-list">
                   {navLinks.map((link) => (
                     <li key={link.id}>
@@ -266,16 +326,6 @@ export function NavDrawer({
                 </ul>
               </div>
             )}
-
-            <div className="drawer-section">
-              <h2 className="drawer-section__heading">Appearance</h2>
-              <ThemeSwitcher
-                preference={themePreference}
-                systemTheme={systemTheme}
-                onChange={onThemeChange}
-                variant="segmented"
-              />
-            </div>
 
             <div className="drawer-footer">
               <div className="drawer-contact">
