@@ -10,15 +10,30 @@ interface Point {
   y: number;
 }
 
-interface TracePath {
+interface BgGear {
+  id: number;
+  x: number;
+  y: number;
+  pitchRadius: number;
+  teeth: number;
+  module: number;
+  angle: number;
+  omega: number; // rad/s (signed for CW/CCW meshing)
+  spokes: number;
+  isPrimary: boolean;
+  highlight: number; // 0..1 brief glow when a data packet arrives
+}
+
+interface ConduitPath {
+  fromGear: number;
+  toGear: number;
   points: Point[];
   segLengths: number[];
   totalLength: number;
-  hubIndices: number[];
 }
 
-interface BusPacket {
-  traceIdx: number;
+interface ConduitPacket {
+  conduitIdx: number;
   dist: number;
   speed: number;
   direction: 1 | -1;
@@ -26,17 +41,15 @@ interface BusPacket {
   accent: boolean;
 }
 
-interface MeshNode {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  isHub: boolean;
-  phase: number;
+interface OrbitPacket {
+  gearIdx: number;
+  angle: number;
+  speedMul: number;
+  arcLen: number;
+  accent: boolean;
 }
 
-interface PulseRing {
+interface SyncRipple {
   x: number;
   y: number;
   radius: number;
@@ -44,22 +57,201 @@ interface PulseRing {
   alpha: number;
 }
 
-interface MeshPacket {
-  fromIdx: number;
-  toIdx: number;
-  progress: number;
-  speed: number;
+/**
+ * Draws a precision involute-style technical gear with spokes, bearing rings,
+ * and subtle telemetry ticks on the 2D canvas.
+ */
+function drawTechnicalGear(
+  ctx: CanvasRenderingContext2D,
+  gear: BgGear,
+  strokeColor: string,
+  fillColor: string,
+  accentColor: string,
+  isDark: boolean,
+) {
+  const { x, y, pitchRadius, teeth, module: m, angle, spokes, isPrimary, highlight } = gear;
+  const addendum = m * 0.85;
+  const dedendum = m * 1.05;
+  const outerR = pitchRadius + addendum;
+  const rootR = Math.max(8, pitchRadius - dedendum);
+  const innerRimR = rootR * 0.78;
+  const hubR = rootR * 0.34;
+  const boreR = hubR * 0.48;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // 1. Gear tooth profile path (trapezoidal involute approximation)
+  const step = (Math.PI * 2) / teeth;
+  ctx.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.16;
+    const a2 = a0 + step * 0.28;
+    const a3 = a0 + step * 0.56;
+    const a4 = a0 + step * 0.68;
+
+    const p0x = Math.cos(a0) * rootR;
+    const p0y = Math.sin(a0) * rootR;
+    if (i === 0) ctx.moveTo(p0x, p0y);
+    else ctx.lineTo(p0x, p0y);
+
+    ctx.lineTo(Math.cos(a1) * rootR, Math.sin(a1) * rootR);
+    ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+    ctx.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+    ctx.lineTo(Math.cos(a4) * rootR, Math.sin(a4) * rootR);
+  }
+  ctx.closePath();
+
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+  ctx.lineWidth = isPrimary ? 1.25 : 1.0;
+  ctx.strokeStyle = strokeColor;
+  ctx.stroke();
+
+  // 2. Pitch circle (dashed engineering reference)
+  ctx.save();
+  ctx.setLineDash([3, 5]);
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = strokeColor;
+  ctx.beginPath();
+  ctx.arc(0, 0, pitchRadius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Inner structural rim & spokes
+  ctx.beginPath();
+  ctx.arc(0, 0, innerRimR, 0, Math.PI * 2);
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  if (spokes > 0) {
+    ctx.beginPath();
+    for (let s = 0; s < spokes; s++) {
+      const sa = (s * Math.PI * 2) / spokes;
+      ctx.moveTo(Math.cos(sa) * hubR, Math.sin(sa) * hubR);
+      ctx.lineTo(Math.cos(sa) * innerRimR, Math.sin(sa) * innerRimR);
+    }
+    ctx.strokeStyle = highlight > 0.05 ? accentColor : strokeColor;
+    ctx.lineWidth = highlight > 0.05 ? 1.4 : 1;
+    ctx.stroke();
+  }
+
+  // 4. Center automation bearing hub + bore
+  ctx.beginPath();
+  ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+  ctx.strokeStyle = highlight > 0.05 ? accentColor : strokeColor;
+  ctx.lineWidth = 1.15;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, boreR, 0, Math.PI * 2);
+  ctx.fillStyle =
+    highlight > 0.05
+      ? accentColor
+      : isDark
+        ? 'rgba(176, 228, 204, 0.28)'
+        : 'rgba(40, 90, 72, 0.28)';
+  ctx.fill();
+
+  ctx.restore();
+
+  // 5. Outer rotating dashed telemetry halo for primary automation gears
+  if (isPrimary) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-angle * 1.4);
+    ctx.setLineDash([6, 8]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = accentColor;
+    ctx.globalAlpha = 0.34 + highlight * 0.45;
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR + 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /**
- * Responsive, theme-aware high-DPI canvas layer behind the foreground UI.
- * Represents three interconnected FPG themes:
- *  1. Automation — orthogonal PCB/bus circuit traces with 45° chamfers & pulsing junction hubs
- *  2. Connectivity — dynamic floating mesh constellation with proximity links & sync ripples
- *  3. Dataflow — luminous high-velocity data packets with tapered comet tails routing across traces & mesh
- *
- * Automatically adapts density, orientation (landscape vs portrait), and scale across
- * PC, Tablet, and Mobile viewports, pauses when hidden, and honors prefers-reduced-motion.
+ * Computes a clean orthogonal/45-degree chamfered conduit path connecting
+ * the outer perimeter of gear A to the outer perimeter of gear B.
+ */
+function buildConduit(a: BgGear, b: BgGear): ConduitPath {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / dist;
+  const uy = dy / dist;
+
+  const startR = a.pitchRadius + a.module * 1.15;
+  const endR = b.pitchRadius + b.module * 1.15;
+
+  const p0: Point = { x: a.x + ux * startR, y: a.y + uy * startR };
+  const p3: Point = { x: b.x - ux * endR, y: b.y - uy * endR };
+
+  // Create a sleek 45°-chamfered circuit elbow between p0 and p3
+  const spanX = p3.x - p0.x;
+  const spanY = p3.y - p0.y;
+  const pts: Point[] = [p0];
+
+  if (Math.abs(spanX) > Math.abs(spanY)) {
+    const diag = Math.min(Math.abs(spanY), Math.abs(spanX) * 0.45);
+    const midX = p0.x + spanX * 0.5;
+    const signX = Math.sign(spanX) || 1;
+    pts.push({ x: midX - signX * diag * 0.5, y: p0.y });
+    pts.push({ x: midX + signX * diag * 0.5, y: p3.y });
+  } else {
+    const diag = Math.min(Math.abs(spanX), Math.abs(spanY) * 0.45);
+    const midY = p0.y + spanY * 0.5;
+    const signY = Math.sign(spanY) || 1;
+    pts.push({ x: p0.x, y: midY - signY * diag * 0.5 });
+    pts.push({ x: p3.x, y: midY + signY * diag * 0.5 });
+  }
+  pts.push(p3);
+
+  const segLengths: number[] = [];
+  let totalLength = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segLengths.push(len);
+    totalLength += len;
+  }
+
+  return {
+    fromGear: a.id,
+    toGear: b.id,
+    points: pts,
+    segLengths,
+    totalLength,
+  };
+}
+
+function sampleConduit(c: ConduitPath, dist: number): Point {
+  let rem = Math.max(0, Math.min(c.totalLength, dist));
+  for (let i = 0; i < c.segLengths.length; i++) {
+    const len = c.segLengths[i];
+    if (rem <= len || i === c.segLengths.length - 1) {
+      const t = len > 0 ? rem / len : 0;
+      const a = c.points[i];
+      const b = c.points[i + 1];
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    rem -= len;
+  }
+  return c.points[0];
+}
+
+/**
+ * Responsive, theme-aware high-DPI background canvas fusing FPG's signature
+ * mechanical gear-wheel identity with connectivity, dataflow, and automation:
+ *  - True mathematically meshed gear clusters (exact module & velocity ratios)
+ *  - 45°-chamfered optical-fiber conduits linking gear clusters into a live network
+ *  - Luminous dataflow comets orbiting gear rims and streaming across conduits
+ *  - Sync ripples & hub illumination on packet handoff
  */
 export function ConnectivityBackdrop({ resolvedTheme }: ConnectivityBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -80,134 +272,237 @@ export function ConnectivityBackdrop({ resolvedTheme }: ConnectivityBackdropProp
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let traces: TracePath[] = [];
-    let busPackets: BusPacket[] = [];
-    let nodes: MeshNode[] = [];
-    let meshPackets: MeshPacket[] = [];
-    let pulses: PulseRing[] = [];
-    let linkDist = 170;
+    let gears: BgGear[] = [];
+    let conduits: ConduitPath[] = [];
+    let conduitPackets: ConduitPacket[] = [];
+    let orbitPackets: OrbitPacket[] = [];
+    let ripples: SyncRipple[] = [];
+
+    const addMeshedChild = (
+      parent: BgGear,
+      teeth: number,
+      bearingDeg: number,
+      spokes: number,
+      isPrimary = false,
+    ): BgGear => {
+      const m = parent.module;
+      const rChild = (teeth * m) / 2;
+      const dist = parent.pitchRadius + rChild;
+      const rad = (bearingDeg * Math.PI) / 180;
+      const cx = parent.x + Math.cos(rad) * dist;
+      const cy = parent.y + Math.sin(rad) * dist;
+      // Exact phase alignment so child tooth seats cleanly into parent valley
+      const contactAngle = rad + Math.PI;
+      const parentToothPhase = (rad - parent.angle) * parent.teeth;
+      const childAngle = contactAngle + (parentToothPhase + Math.PI) / teeth;
+
+      const child: BgGear = {
+        id: gears.length,
+        x: cx,
+        y: cy,
+        pitchRadius: rChild,
+        teeth,
+        module: m,
+        angle: childAngle,
+        omega: -parent.omega * (parent.teeth / teeth),
+        spokes,
+        isPrimary,
+        highlight: 0,
+      };
+      gears.push(child);
+      return child;
+    };
 
     const buildScene = (w: number, h: number) => {
       width = w;
       height = h;
+      gears = [];
+      conduits = [];
+      conduitPackets = [];
+      orbitPackets = [];
+      ripples = [];
+
       const isPortrait = h > w;
       const isMobile = w < 640;
       const isTablet = w >= 640 && w < 1024;
+      const baseM = isMobile ? 4.4 : isTablet ? 5.6 : 6.8;
 
-      // 1. Build responsive orthogonal automation circuit traces (with 45° chamfers)
-      traces = [];
-      const traceCount = isMobile ? 5 : isTablet ? 7 : 10;
+      if (isPortrait) {
+        // --- PORTRAIT MOBILE / TABLET LAYOUT ---
+        // Cluster A: Upper-right meshed pair
+        const g0: BgGear = {
+          id: 0,
+          x: w * 0.86,
+          y: h * 0.14,
+          pitchRadius: (18 * baseM) / 2,
+          teeth: 18,
+          module: baseM,
+          angle: 0.2,
+          omega: 0.22,
+          spokes: 6,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g0);
+        const g1 = addMeshedChild(g0, 11, 205, 4);
 
-      for (let i = 0; i < traceCount; i++) {
-        const ratio = (i + 0.65) / (traceCount + 0.3);
-        const pts: Point[] = [];
-        const hubIndices: number[] = [];
+        // Cluster B: Mid-left meshed pair
+        const g2: BgGear = {
+          id: gears.length,
+          x: w * 0.11,
+          y: h * 0.48,
+          pitchRadius: (16 * baseM) / 2,
+          teeth: 16,
+          module: baseM,
+          angle: 0.5,
+          omega: -0.25,
+          spokes: 5,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g2);
+        const g3 = addMeshedChild(g2, 10, 42, 4);
 
-        if (isPortrait) {
-          // Vertical dataflow buses for portrait mobile & tablet
-          const baseX = w * (0.08 + ratio * 0.84);
-          const jog = (i % 2 === 0 ? 1 : -1) * Math.min(w * 0.11, 46);
-          const y1 = h * (0.2 + ((i * 19) % 24) / 100);
-          const y2 = y1 + Math.abs(jog);
-          const y3 = h * (0.62 + ((i * 17) % 20) / 100);
-          const y4 = y3 + Math.abs(jog);
+        // Cluster C: Lower-right meshed pair
+        const g4: BgGear = {
+          id: gears.length,
+          x: w * 0.87,
+          y: h * 0.84,
+          pitchRadius: (20 * baseM) / 2,
+          teeth: 20,
+          module: baseM,
+          angle: 0.1,
+          omega: 0.2,
+          spokes: 6,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g4);
+        const g5 = addMeshedChild(g4, 12, 228, 5);
 
-          pts.push({ x: baseX, y: -12 });
-          pts.push({ x: baseX, y: y1 });
-          pts.push({ x: baseX + jog, y: y2 });
-          pts.push({ x: baseX + jog, y: y3 });
-          pts.push({ x: baseX, y: y4 });
-          pts.push({ x: baseX, y: h + 12 });
-          hubIndices.push(1, 2, 3, 4);
-        } else {
-          // Horizontal dataflow buses for desktop & landscape tablet
-          const baseY = h * (0.08 + ratio * 0.84);
-          const jog = (i % 2 === 0 ? 1 : -1) * Math.min(h * 0.085, 58);
-          const x1 = w * (0.14 + ((i * 13) % 22) / 100);
-          const x2 = x1 + Math.abs(jog);
-          const x3 = w * (0.56 + ((i * 17) % 24) / 100);
-          const x4 = x3 + Math.abs(jog);
+        // Connect clusters vertically & diagonally with chamfered optical conduits
+        conduits.push(buildConduit(g1, g2));
+        conduits.push(buildConduit(g3, g5));
+        conduits.push(buildConduit(g0, g4));
+        conduits.push(buildConduit(g2, g5));
+      } else {
+        // --- DESKTOP / LANDSCAPE TABLET LAYOUT ---
+        // Cluster A: Top-right precision triad
+        const g0: BgGear = {
+          id: 0,
+          x: w * 0.89,
+          y: h * 0.17,
+          pitchRadius: (22 * baseM) / 2,
+          teeth: 22,
+          module: baseM,
+          angle: 0.15,
+          omega: 0.18,
+          spokes: 6,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g0);
+        const g1 = addMeshedChild(g0, 13, 198, 5);
+        const g2 = addMeshedChild(g1, 9, 132, 3);
 
-          pts.push({ x: -12, y: baseY });
-          pts.push({ x: x1, y: baseY });
-          pts.push({ x: x2, y: baseY + jog });
-          pts.push({ x: x3, y: baseY + jog });
-          pts.push({ x: x4, y: baseY });
-          pts.push({ x: w + 12, y: baseY });
-          hubIndices.push(1, 2, 3, 4);
-        }
+        // Cluster B: Bottom-right meshed pair
+        const g3: BgGear = {
+          id: gears.length,
+          x: w * 0.84,
+          y: h * 0.86,
+          pitchRadius: (20 * baseM) / 2,
+          teeth: 20,
+          module: baseM,
+          angle: 0.4,
+          omega: -0.2,
+          spokes: 6,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g3);
+        const g4 = addMeshedChild(g3, 12, 212, 4);
 
-        const segLengths: number[] = [];
-        let totalLength = 0;
-        for (let s = 0; s < pts.length - 1; s++) {
-          const len = Math.hypot(pts[s + 1].x - pts[s].x, pts[s + 1].y - pts[s].y);
-          segLengths.push(len);
-          totalLength += len;
-        }
-        traces.push({ points: pts, segLengths, totalLength, hubIndices });
+        // Cluster C: Upper-left-center framing pair (behind the hero wheel zone)
+        const g5: BgGear = {
+          id: gears.length,
+          x: w * 0.47,
+          y: h * 0.11,
+          pitchRadius: (16 * baseM) / 2,
+          teeth: 16,
+          module: baseM,
+          angle: 0.3,
+          omega: 0.24,
+          spokes: 5,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g5);
+        const g6 = addMeshedChild(g5, 10, 152, 4);
+
+        // Cluster D: Lower-center framing pair
+        const g7: BgGear = {
+          id: gears.length,
+          x: w * 0.52,
+          y: h * 0.91,
+          pitchRadius: (15 * baseM) / 2,
+          teeth: 15,
+          module: baseM,
+          angle: 0.6,
+          omega: -0.24,
+          spokes: 5,
+          isPrimary: false,
+          highlight: 0,
+        };
+        gears.push(g7);
+        const g8 = addMeshedChild(g7, 9, 28, 3);
+
+        // Optical conduits bridging all 4 gear clusters into one automated network
+        conduits.push(buildConduit(g5, g1));
+        conduits.push(buildConduit(g2, g4));
+        conduits.push(buildConduit(g0, g3));
+        conduits.push(buildConduit(g8, g4));
+        conduits.push(buildConduit(g6, g7));
+        conduits.push(buildConduit(g5, g2));
       }
 
-      // 2. Seed luminous dataflow packets along the automation traces
-      busPackets = [];
-      const packetsPerTrace = isMobile ? 1 : 2;
-      traces.forEach((tr, traceIdx) => {
-        for (let p = 0; p < packetsPerTrace; p++) {
-          const dir: 1 | -1 = (traceIdx + p) % 2 === 0 ? 1 : -1;
-          busPackets.push({
-            traceIdx,
-            dist: ((traceIdx * 0.23 + p * 0.48) % 1) * tr.totalLength,
-            speed: (isMobile ? 54 : 78) + ((traceIdx * 19 + p * 31) % 52),
-            direction: dir,
-            tailLen: isMobile ? 48 : 78,
-            accent: (traceIdx + p) % 3 === 0,
+      // Seed glowing dataflow comets along every optical conduit
+      const perConduit = isMobile ? 1 : 2;
+      conduits.forEach((c, idx) => {
+        for (let p = 0; p < perConduit; p++) {
+          conduitPackets.push({
+            conduitIdx: idx,
+            dist: ((idx * 0.27 + p * 0.5) % 1) * c.totalLength,
+            speed: (isMobile ? 64 : 92) + ((idx * 23 + p * 37) % 54),
+            direction: (idx + p) % 2 === 0 ? 1 : -1,
+            tailLen: isMobile ? 44 : 74,
+            accent: (idx + p) % 2 === 0,
           });
         }
       });
 
-      // 3. Seed responsive floating mesh connectivity nodes
-      const nodeCount = isMobile ? 15 : isTablet ? 24 : 36;
-      linkDist = isMobile ? Math.min(w * 0.36, 130) : isTablet ? 160 : 195;
-      nodes = [];
-      for (let i = 0; i < nodeCount; i++) {
-        const angle = (i * 2.39996) % (Math.PI * 2);
-        const speed = (isMobile ? 8 : 12) + ((i * 7) % 14);
-        nodes.push({
-          x: (((i * 73 + 17) % 94) + 3) * (w / 100),
-          y: (((i * 41 + 29) % 94) + 3) * (h / 100),
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          radius: i % 5 === 0 ? (isMobile ? 3.2 : 3.8) : isMobile ? 1.8 : 2.3,
-          isHub: i % 5 === 0,
-          phase: i * 0.9,
+      // Seed luminous orbital data arcs riding around each primary gear's rim
+      gears.forEach((g, idx) => {
+        if (!g.isPrimary) return;
+        orbitPackets.push({
+          gearIdx: idx,
+          angle: idx * 1.7,
+          speedMul: 2.8,
+          arcLen: 0.72,
+          accent: true,
         });
-      }
-
-      // 4. Seed mesh-hopping packets & clear pulses
-      meshPackets = [];
-      pulses = [];
+        orbitPackets.push({
+          gearIdx: idx,
+          angle: idx * 1.7 + Math.PI,
+          speedMul: 2.8,
+          arcLen: 0.55,
+          accent: false,
+        });
+      });
     };
 
-    const sampleTrace = (tr: TracePath, dist: number): Point => {
-      let remaining = Math.max(0, Math.min(tr.totalLength, dist));
-      for (let s = 0; s < tr.segLengths.length; s++) {
-        const segLen = tr.segLengths[s];
-        if (remaining <= segLen || s === tr.segLengths.length - 1) {
-          const t = segLen > 0 ? remaining / segLen : 0;
-          const a = tr.points[s];
-          const b = tr.points[s + 1];
-          return {
-            x: a.x + (b.x - a.x) * t,
-            y: a.y + (b.y - a.y) * t,
-          };
-        }
-        remaining -= segLen;
-      }
-      return tr.points[0];
-    };
-
-    const spawnPulse = (x: number, y: number, maxRadius = 26) => {
-      if (pulses.length > 22) return;
-      pulses.push({ x, y, radius: 3, maxRadius, alpha: 0.72 });
+    const spawnRipple = (x: number, y: number, maxRadius: number) => {
+      if (ripples.length > 18) return;
+      ripples.push({ x, y, radius: 5, maxRadius, alpha: 0.65 });
     };
 
     const resize = () => {
@@ -236,241 +531,162 @@ export function ConnectivityBackdrop({ resolvedTheme }: ConnectivityBackdropProp
 
       ctx.clearRect(0, 0, width, height);
 
-      // Theme-tuned palette (FPG Obsidian / Pine / Emerald / Mint)
-      const traceStroke = isDark ? 'rgba(176, 228, 204, 0.11)' : 'rgba(40, 90, 72, 0.13)';
-      const hubFill = isDark ? 'rgba(176, 228, 204, 0.32)' : 'rgba(40, 90, 72, 0.34)';
-      const hubRing = isDark ? 'rgba(64, 138, 113, 0.45)' : 'rgba(40, 90, 72, 0.32)';
-      const linkRgb = isDark ? '176, 228, 204' : '40, 90, 72';
+      // Theme-tuned FPG palette
+      const gearStroke = isDark ? 'rgba(176, 228, 204, 0.16)' : 'rgba(40, 90, 72, 0.18)';
+      const gearFill = isDark ? 'rgba(40, 90, 72, 0.08)' : 'rgba(64, 138, 113, 0.065)';
+      const conduitStroke = isDark ? 'rgba(176, 228, 204, 0.14)' : 'rgba(40, 90, 72, 0.16)';
+      const nodeFill = isDark ? 'rgba(176, 228, 204, 0.42)' : 'rgba(40, 90, 72, 0.42)';
       const packetPrimary = isDark ? '#B0E4CC' : '#285A48';
       const packetAccent = isDark ? '#4EE6B0' : '#1E8262';
-      const glowColor = isDark ? 'rgba(110, 231, 183, 0.85)' : 'rgba(40, 90, 72, 0.48)';
+      const glowColor = isDark ? 'rgba(110, 231, 183, 0.88)' : 'rgba(40, 90, 72, 0.48)';
+      const rippleRgb = isDark ? '176, 228, 204' : '40, 90, 72';
 
-      // --- LAYER 1: ORTHOGONAL AUTOMATION CIRCUIT TRACES ---
+      // 1. Update gear rotations & decay hub highlights
+      for (const g of gears) {
+        if (!reducedMotion) {
+          g.angle += g.omega * dt;
+          if (g.highlight > 0) g.highlight = Math.max(0, g.highlight - dt * 1.4);
+        }
+      }
+
+      // 2. Draw optical-fiber conduits linking the gear clusters
       ctx.save();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = traceStroke;
-
-      for (const tr of traces) {
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = conduitStroke;
+      for (const c of conduits) {
         ctx.beginPath();
-        ctx.moveTo(tr.points[0].x, tr.points[0].y);
-        for (let i = 1; i < tr.points.length; i++) {
-          ctx.lineTo(tr.points[i].x, tr.points[i].y);
+        ctx.moveTo(c.points[0].x, c.points[0].y);
+        for (let i = 1; i < c.points.length; i++) {
+          ctx.lineTo(c.points[i].x, c.points[i].y);
         }
         ctx.stroke();
 
-        // Precision automation junction nodes
-        for (const hIdx of tr.hubIndices) {
-          const pt = tr.points[hIdx];
+        // Docking port nodes at both ends + elbow waypoints
+        for (let i = 0; i < c.points.length; i++) {
+          const pt = c.points[i];
+          const isEndpoint = i === 0 || i === c.points.length - 1;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 2.3, 0, Math.PI * 2);
-          ctx.fillStyle = hubFill;
+          ctx.arc(pt.x, pt.y, isEndpoint ? 2.8 : 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = nodeFill;
           ctx.fill();
         }
       }
       ctx.restore();
 
-      // --- LAYER 2: DYNAMIC CONNECTIVITY MESH & PROXIMITY LINKS ---
-      if (!reducedMotion) {
-        for (const n of nodes) {
-          n.x += n.vx * dt;
-          n.y += n.vy * dt;
-          if (n.x < -16) n.x = width + 16;
-          if (n.x > width + 16) n.x = -16;
-          if (n.y < -16) n.y = height + 16;
-          if (n.y > height + 16) n.y = -16;
-        }
+      // 3. Draw interlocking meshed gear clusters
+      for (const g of gears) {
+        drawTechnicalGear(ctx, g, gearStroke, gearFill, packetAccent, isDark);
       }
 
-      const maxMeshPackets = width < 640 ? 4 : 9;
-      ctx.save();
-      ctx.lineWidth = 1;
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < linkDist) {
-            const strength = 1 - dist / linkDist;
-            const alpha = strength * (isDark ? 0.22 : 0.18);
-            ctx.strokeStyle = `rgba(${linkRgb}, ${alpha.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-
-            // Opportunistically dispatch a data packet across active mesh links
-            if (
-              !reducedMotion &&
-              meshPackets.length < maxMeshPackets &&
-              strength > 0.35 &&
-              Math.random() < 0.004
-            ) {
-              meshPackets.push({
-                fromIdx: i,
-                toIdx: j,
-                progress: 0,
-                speed: 0.55 + Math.random() * 0.65,
-              });
-            }
-          }
+      // 4. Draw glowing orbital data arcs riding around primary gear perimeters
+      for (const op of orbitPackets) {
+        const g = gears[op.gearIdx];
+        if (!g) continue;
+        if (!reducedMotion) {
+          op.angle += g.omega * op.speedMul * dt;
         }
-      }
-      ctx.restore();
+        const orbitR = g.pitchRadius + g.module * 0.9 + 8;
+        const startA = op.angle - Math.sign(g.omega) * op.arcLen;
+        const endA = op.angle;
+        const ccw = g.omega < 0;
 
-      // Draw mesh nodes & rotating automation hub rings
-      const tSec = now * 0.001;
-      for (const n of nodes) {
-        const breathe = 0.72 + 0.28 * Math.sin(tSec * 2.1 + n.phase);
+        ctx.save();
+        ctx.strokeStyle = op.accent ? packetAccent : packetPrimary;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = isDark ? 0.65 : 0.5;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = isDark ? 8 : 4;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-        ctx.fillStyle = n.isHub
-          ? isDark
-            ? `rgba(176, 228, 204, ${(0.55 * breathe).toFixed(3)})`
-            : `rgba(40, 90, 72, ${(0.52 * breathe).toFixed(3)})`
-          : hubFill;
-        ctx.fill();
+        ctx.arc(g.x, g.y, orbitR, startA, endA, ccw);
+        ctx.stroke();
 
-        if (n.isHub) {
-          ctx.save();
-          ctx.strokeStyle = hubRing;
-          ctx.lineWidth = 1;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.radius + 5.5, tSec * 0.6 + n.phase, tSec * 0.6 + n.phase + Math.PI * 1.65);
-          ctx.stroke();
-          ctx.restore();
-        }
+        // Bright head dot
+        const hx = g.x + Math.cos(endA) * orbitR;
+        const hy = g.y + Math.sin(endA) * orbitR;
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = op.accent ? packetAccent : packetPrimary;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      // --- LAYER 3: LUMINOUS DATAFLOW COMETS ALONG CIRCUIT TRACES ---
-      for (const pkt of busPackets) {
-        const tr = traces[pkt.traceIdx];
-        if (!tr) continue;
+      // 5. Draw luminous dataflow comets streaming across the optical conduits
+      for (const pkt of conduitPackets) {
+        const c = conduits[pkt.conduitIdx];
+        if (!c || c.totalLength < 10) continue;
 
         if (!reducedMotion) {
-          const prevDist = pkt.dist;
           pkt.dist += pkt.speed * pkt.direction * dt;
 
-          // Trigger a soft automation ignition ring when crossing a trace junction
-          let acc = 0;
-          for (let s = 0; s < tr.segLengths.length - 1; s++) {
-            acc += tr.segLengths[s];
-            const crossed =
-              pkt.direction === 1
-                ? prevDist < acc && pkt.dist >= acc
-                : prevDist > acc && pkt.dist <= acc;
-            if (crossed) {
-              const jPt = tr.points[s + 1];
-              spawnPulse(jPt.x, jPt.y, width < 640 ? 18 : 26);
+          // On arrival at either gear docking port, trigger hub glow + sync ripple
+          if (pkt.direction === 1 && pkt.dist >= c.totalLength) {
+            const targetGear = gears[c.toGear];
+            if (targetGear) {
+              targetGear.highlight = 1;
+              spawnRipple(targetGear.x, targetGear.y, targetGear.pitchRadius * 0.9);
             }
-          }
-
-          if (pkt.dist > tr.totalLength + pkt.tailLen) {
-            pkt.dist = -pkt.tailLen * 0.4;
-          } else if (pkt.dist < -pkt.tailLen) {
-            pkt.dist = tr.totalLength + pkt.tailLen * 0.4;
+            pkt.dist = 0;
+          } else if (pkt.direction === -1 && pkt.dist <= 0) {
+            const targetGear = gears[c.fromGear];
+            if (targetGear) {
+              targetGear.highlight = 1;
+              spawnRipple(targetGear.x, targetGear.y, targetGear.pitchRadius * 0.9);
+            }
+            pkt.dist = c.totalLength;
           }
         }
 
-        const head = sampleTrace(tr, pkt.dist);
-        const tailDist = pkt.dist - pkt.direction * pkt.tailLen;
-        const tail = sampleTrace(tr, tailDist);
+        const head = sampleConduit(c, pkt.dist);
+        const tailDist = Math.max(0, Math.min(c.totalLength, pkt.dist - pkt.direction * pkt.tailLen));
+        const tail = sampleConduit(c, tailDist);
         const color = pkt.accent ? packetAccent : packetPrimary;
 
-        // Tapered luminous comet tail
         const grad = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
         grad.addColorStop(0, 'rgba(64, 138, 113, 0)');
-        grad.addColorStop(0.65, isDark ? 'rgba(64, 138, 113, 0.48)' : 'rgba(40, 90, 72, 0.32)');
+        grad.addColorStop(0.6, isDark ? 'rgba(64, 138, 113, 0.5)' : 'rgba(40, 90, 72, 0.35)');
         grad.addColorStop(1, color);
 
         ctx.save();
         ctx.strokeStyle = grad;
-        ctx.lineWidth = pkt.accent ? 2.2 : 1.7;
+        ctx.lineWidth = pkt.accent ? 2.2 : 1.75;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        // Sample 5 points along the tail so comet bends cleanly around 45° chamfers
         const steps = 6;
         for (let k = 0; k <= steps; k++) {
           const d = tailDist + ((pkt.dist - tailDist) * k) / steps;
-          const p = sampleTrace(tr, d);
+          const p = sampleConduit(c, d);
           if (k === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
         ctx.stroke();
 
-        // Bright glowing packet head
         ctx.shadowColor = glowColor;
         ctx.shadowBlur = isDark ? 10 : 5;
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(head.x, head.y, pkt.accent ? 2.6 : 2.1, 0, Math.PI * 2);
+        ctx.arc(head.x, head.y, pkt.accent ? 2.7 : 2.1, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // --- LAYER 4: MESH-HOPPING DATA PACKETS ---
-      for (let i = meshPackets.length - 1; i >= 0; i--) {
-        const mp = meshPackets[i];
-        const a = nodes[mp.fromIdx];
-        const b = nodes[mp.toIdx];
-        if (!a || !b || Math.hypot(a.x - b.x, a.y - b.y) > linkDist * 1.15) {
-          meshPackets.splice(i, 1);
-          continue;
-        }
-
+      // 6. Expanding automation sync ripples emitted by receiving gears
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
         if (!reducedMotion) {
-          mp.progress += mp.speed * dt;
+          r.radius += 42 * dt;
+          r.alpha = Math.max(0, (1 - r.radius / r.maxRadius) * (isDark ? 0.48 : 0.38));
         }
-
-        if (mp.progress >= 1) {
-          if (b.isHub) spawnPulse(b.x, b.y, 24);
-          meshPackets.splice(i, 1);
-          continue;
-        }
-
-        const x = a.x + (b.x - a.x) * mp.progress;
-        const y = a.y + (b.y - a.y) * mp.progress;
-        const tx = a.x + (b.x - a.x) * Math.max(0, mp.progress - 0.18);
-        const ty = a.y + (b.y - a.y) * Math.max(0, mp.progress - 0.18);
-
-        ctx.save();
-        const grad = ctx.createLinearGradient(tx, ty, x, y);
-        grad.addColorStop(0, 'rgba(64, 138, 113, 0)');
-        grad.addColorStop(1, packetAccent);
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-
-        ctx.shadowColor = glowColor;
-        ctx.shadowBlur = isDark ? 8 : 4;
-        ctx.fillStyle = packetPrimary;
-        ctx.beginPath();
-        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // --- LAYER 5: AUTOMATION SYNC RIPPLES ---
-      for (let i = pulses.length - 1; i >= 0; i--) {
-        const p = pulses[i];
-        if (!reducedMotion) {
-          p.radius += 34 * dt;
-          p.alpha = Math.max(0, (1 - p.radius / p.maxRadius) * (isDark ? 0.52 : 0.4));
-        }
-        if (p.radius >= p.maxRadius || p.alpha <= 0.01) {
-          pulses.splice(i, 1);
+        if (r.radius >= r.maxRadius || r.alpha <= 0.01) {
+          ripples.splice(i, 1);
           continue;
         }
         ctx.save();
-        ctx.strokeStyle = `rgba(${linkRgb}, ${p.alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.15;
+        ctx.strokeStyle = `rgba(${rippleRgb}, ${r.alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
