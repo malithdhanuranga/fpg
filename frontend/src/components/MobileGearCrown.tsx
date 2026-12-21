@@ -38,7 +38,32 @@ export function MobileGearCrown({
   const currentRoute = GEAR_NAV_ROUTES[activeIdx] ?? GEAR_NAV_ROUTES[1];
 
   const [scrollAngle, setScrollAngle] = useState(0);
+  const [autoAngle, setAutoAngle] = useState(0);
   const [isScrollSpinning, setIsScrollSpinning] = useState(false);
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Continuous slow mechanical rotation for the mobile/tablet inner-page gear crown
+  useEffect(() => {
+    if (reducedMotion) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+    const SPEED_DEG_PER_SEC = 4.6;
+
+    const step = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      if (!document.hidden) {
+        setAutoAngle((prev) => prev + SPEED_DEG_PER_SEC * dt);
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [reducedMotion]);
 
   const { mainGear, satellites } = useMemo(
     () =>
@@ -84,7 +109,8 @@ export function MobileGearCrown({
     };
   }, []);
 
-  const baseAngle = -activeIdx * 24 + scrollAngle;
+  const baseAngle = -activeIdx * 24 + scrollAngle + autoAngle;
+  const isLiveSpin = isScrollSpinning || !reducedMotion;
 
   // Semicircular orbital route arc under the gear crown (from 164° left to 16° right)
   const arcR = 148;
@@ -107,7 +133,7 @@ export function MobileGearCrown({
                 <g
                   key={gear.id}
                   className={`gear-turret__gear radial-wheel__satellite-gear--${gear.depth} ${
-                    isScrollSpinning ? 'is-scroll-driven' : ''
+                    isLiveSpin ? 'is-scroll-driven' : ''
                   }`}
                   style={{
                     transform: `rotate(${angle.toFixed(3)}deg)`,
@@ -134,7 +160,7 @@ export function MobileGearCrown({
 
           {/* Main 24-tooth top-mounted gear wheel */}
           <g
-            className={`gear-turret__gear ${isScrollSpinning ? 'is-scroll-driven' : ''}`}
+            className={`gear-turret__gear ${isLiveSpin ? 'is-scroll-driven' : ''}`}
             style={{
               transform: `rotate(${baseAngle.toFixed(3)}deg)`,
               transformOrigin: `${CX}px ${CY}px`,

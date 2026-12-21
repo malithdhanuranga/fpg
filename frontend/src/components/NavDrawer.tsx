@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ResolvedTheme, ThemePreference } from '../hooks/useTheme';
 import type { NavLink, SiteSettings, WheelSlice } from '../types/cms';
-import { buildGearPath } from '../utils/gearPhysics';
+import { solveGearTrain } from '../utils/gearPhysics';
 import { FpgLogo } from './FpgLogo';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
@@ -45,22 +45,22 @@ export function NavDrawer({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const isClosingRef = useRef(false);
 
-  // Mathematically meshed decorative gear watermark for the mechanical drawer shell
+  // Exact mathematically meshed gear watermark via solveGearTrain (tooth-into-valley phase lock)
   const drawerGears = useMemo(() => {
-    const m = 11;
-    const n1 = 20;
-    const n2 = 12;
-    const r1 = (n1 * m) / 2; // 110
-    const r2 = (n2 * m) / 2; // 66
-    const cx1 = 210;
-    const cy1 = 210;
-    const bearingRad = (138 * Math.PI) / 180;
-    const cx2 = cx1 + Math.cos(bearingRad) * (r1 + r2);
-    const cy2 = cy1 + Math.sin(bearingRad) * (r1 + r2);
-    return {
-      g1: { cx: cx1, cy: cy1, r: r1, path: buildGearPath(cx1, cy1, n1, r1 - m * 1.05, r1 + m * 0.85) },
-      g2: { cx: cx2, cy: cy2, r: r2, path: buildGearPath(cx2, cy2, n2, r2 - m * 1.05, r2 + m * 0.85) },
-    };
+    const { mainGear, satellites } = solveGearTrain(
+      { cx: 210, cy: 205, teeth: 20, pitchR: 108, phaseDeg: 0 },
+      [
+        {
+          id: 'drawer-sat-1',
+          parentId: 'main',
+          teeth: 12,
+          bearingDeg: 138,
+          spokeCount: 6,
+          depth: 'mid',
+        },
+      ],
+    );
+    return { g1: mainGear, g2: satellites[0] };
   }, []);
 
   const slideClose = () => {
@@ -208,20 +208,36 @@ export function NavDrawer({
           >
             <g
               className="drawer-gear-bg__wheel drawer-gear-bg__wheel--primary"
-              style={{ transformOrigin: `${drawerGears.g1.cx}px ${drawerGears.g1.cy}px` }}
+              style={{ transformOrigin: `${drawerGears.g1.cx.toFixed(2)}px ${drawerGears.g1.cy.toFixed(2)}px` }}
             >
               <path d={drawerGears.g1.path} className="drawer-gear-bg__path" />
-              <circle cx={drawerGears.g1.cx} cy={drawerGears.g1.cy} r={drawerGears.g1.r * 0.72} className="drawer-gear-bg__ring" />
-              <circle cx={drawerGears.g1.cx} cy={drawerGears.g1.cy} r={drawerGears.g1.r * 0.3} className="drawer-gear-bg__ring" />
+              <circle cx={drawerGears.g1.cx} cy={drawerGears.g1.cy} r={drawerGears.g1.innerR - 10} className="drawer-gear-bg__ring" />
+              <circle cx={drawerGears.g1.cx} cy={drawerGears.g1.cy} r={drawerGears.g1.hubR} className="drawer-gear-bg__ring" />
             </g>
-            <g
-              className="drawer-gear-bg__wheel drawer-gear-bg__wheel--secondary"
-              style={{ transformOrigin: `${drawerGears.g2.cx}px ${drawerGears.g2.cy}px` }}
-            >
-              <path d={drawerGears.g2.path} className="drawer-gear-bg__path" />
-              <circle cx={drawerGears.g2.cx} cy={drawerGears.g2.cy} r={drawerGears.g2.r * 0.68} className="drawer-gear-bg__ring" />
-              <circle cx={drawerGears.g2.cx} cy={drawerGears.g2.cy} r={drawerGears.g2.r * 0.28} className="drawer-gear-bg__ring" />
-            </g>
+            {drawerGears.g2 && (
+              <g
+                transform={`rotate(${drawerGears.g2.phaseDeg.toFixed(3)} ${drawerGears.g2.cx.toFixed(2)} ${drawerGears.g2.cy.toFixed(2)})`}
+              >
+                <g
+                  className="drawer-gear-bg__wheel drawer-gear-bg__wheel--secondary"
+                  style={{ transformOrigin: `${drawerGears.g2.cx.toFixed(2)}px ${drawerGears.g2.cy.toFixed(2)}px` }}
+                >
+                  <path d={drawerGears.g2.path} className="drawer-gear-bg__path" />
+                  <circle cx={drawerGears.g2.cx} cy={drawerGears.g2.cy} r={drawerGears.g2.innerR - 7} className="drawer-gear-bg__ring" />
+                  {drawerGears.g2.spokes.map((s, idx) => (
+                    <line
+                      key={idx}
+                      x1={s.x1.toFixed(2)}
+                      y1={s.y1.toFixed(2)}
+                      x2={s.x2.toFixed(2)}
+                      y2={s.y2.toFixed(2)}
+                      className="drawer-gear-bg__ring"
+                    />
+                  ))}
+                  <circle cx={drawerGears.g2.cx} cy={drawerGears.g2.cy} r={drawerGears.g2.hubR} className="drawer-gear-bg__ring" />
+                </g>
+              </g>
+            )}
           </svg>
 
           <div className="drawer-header">

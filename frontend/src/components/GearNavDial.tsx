@@ -59,7 +59,32 @@ export function matchRouteIndex(pathname: string): number {
 export function GearNavDial({ hubTitle, currentPath, onNavigate }: GearNavDialProps) {
   const activeIdx = matchRouteIndex(currentPath);
   const [scrollAngle, setScrollAngle] = useState(0);
+  const [autoAngle, setAutoAngle] = useState(0);
   const [isScrollSpinning, setIsScrollSpinning] = useState(false);
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Continuous slow mechanical rotation for the inner-page gear turret
+  useEffect(() => {
+    if (reducedMotion) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+    const SPEED_DEG_PER_SEC = 4.6;
+
+    const step = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      if (!document.hidden) {
+        setAutoAngle((prev) => prev + SPEED_DEG_PER_SEC * dt);
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [reducedMotion]);
 
   const { mainGear, satellites } = useMemo(
     () =>
@@ -105,8 +130,9 @@ export function GearNavDial({ hubTitle, currentPath, onNavigate }: GearNavDialPr
     };
   }, []);
 
-  // Route-driven base angle + continuous scroll coupling
-  const baseGearAngle = -activeIdx * 22.5 + scrollAngle;
+  // Route-driven base angle + continuous scroll coupling + slow mechanical auto-roll
+  const baseGearAngle = -activeIdx * 22.5 + scrollAngle + autoAngle;
+  const isLiveSpin = isScrollSpinning || !reducedMotion;
 
   // Place the 8 navigation nodes cleanly along the visible right-hand orbital arc (-66° to +66°)
   const minArc = -64;
@@ -130,7 +156,7 @@ export function GearNavDial({ hubTitle, currentPath, onNavigate }: GearNavDialPr
                 <g
                   key={gear.id}
                   className={`gear-turret__gear radial-wheel__satellite-gear--${gear.depth} ${
-                    isScrollSpinning ? 'is-scroll-driven' : ''
+                    isLiveSpin ? 'is-scroll-driven' : ''
                   }`}
                   style={{
                     transform: `rotate(${angle.toFixed(3)}deg)`,
@@ -157,7 +183,7 @@ export function GearNavDial({ hubTitle, currentPath, onNavigate }: GearNavDialPr
 
           {/* Main left-docked 24-tooth mechanical gear wheel */}
           <g
-            className={`gear-turret__gear ${isScrollSpinning ? 'is-scroll-driven' : ''}`}
+            className={`gear-turret__gear ${isLiveSpin ? 'is-scroll-driven' : ''}`}
             style={{
               transform: `rotate(${baseGearAngle.toFixed(3)}deg)`,
               transformOrigin: `${DIAL_CX}px ${DIAL_CY}px`,
