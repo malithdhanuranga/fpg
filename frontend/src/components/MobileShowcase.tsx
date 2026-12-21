@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SiteSettings, WheelSlice } from '../types/cms';
+import { AnimatedItemIcon } from './AnimatedItemIcons';
 import { RadialWheel } from './RadialWheel';
 
 interface MobileShowcaseProps {
@@ -26,10 +27,10 @@ function renderSliceList(slice: WheelSlice) {
           <div className="mobile-items__badge" aria-hidden="true">
             {String(idx + 1).padStart(2, '0')}
           </div>
-          <div className="mobile-items__body">
-            <h2 className="mobile-items__title">{item.title}</h2>
-            <p className="mobile-items__desc">{item.description}</p>
+          <div className="mobile-items__icon" aria-hidden="true">
+            <AnimatedItemIcon title={item.title} itemId={item.id} />
           </div>
+          <h2 className="mobile-items__title">{item.title}</h2>
         </li>
       ))}
     </ol>

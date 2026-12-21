@@ -1,4 +1,5 @@
 import type { WheelSlice } from '../types/cms';
+import { AnimatedItemIcon } from './AnimatedItemIcons';
 
 interface ProjectionConeProps {
   slice: WheelSlice;
@@ -83,9 +84,11 @@ export function ProjectionCone({ slice, sliceNumber, onExplorePillar }: Projecti
                   <span>{String(idx + 1).padStart(2, '0')}</span>
                 </div>
 
-                <h2 className="projection-cone__item-title">{item.title}</h2>
+                <div className="projection-cone__icon-slot">
+                  <AnimatedItemIcon title={item.title} itemId={item.id} />
+                </div>
 
-                <p className="projection-cone__item-desc">{item.description}</p>
+                <h2 className="projection-cone__item-label">{item.title}</h2>
               </li>
             );
           })}

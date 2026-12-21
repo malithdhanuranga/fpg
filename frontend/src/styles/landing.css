@@ -472,13 +472,44 @@
 
 .projection-cone__row {
   display: grid;
-  grid-template-columns: 44px minmax(150px, 0.85fr) minmax(240px, 1.45fr);
+  grid-template-columns: 44px 72px minmax(200px, 1fr);
   align-items: center;
-  column-gap: clamp(18px, 2.2vw, 32px);
+  column-gap: clamp(18px, 2.4vw, 34px);
   opacity: 0;
   transform: translateX(-14px);
   animation: row-reveal 440ms var(--ease-out-expo) forwards;
   animation-delay: calc(120ms + var(--row-index) * 80ms);
+}
+
+.projection-cone__icon-slot {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-left: auto;
+  border-radius: 12px;
+  background-color: rgba(64, 138, 113, 0.12);
+  border: 1px solid var(--fpg-border-subtle);
+  color: var(--fpg-accent);
+  transition: transform 220ms var(--ease-out-expo), border-color 220ms var(--ease-out-expo), background-color 220ms var(--ease-out-expo);
+}
+
+.projection-cone__row:hover .projection-cone__icon-slot {
+  transform: scale(1.06);
+  border-color: var(--fpg-accent);
+  background-color: rgba(64, 138, 113, 0.2);
+}
+
+.projection-cone__item-label {
+  margin: 0;
+  padding-left: 22px;
+  border-left: 1.5px solid var(--fpg-divider-cone);
+  font-size: clamp(1.08rem, 1.35vw, 1.3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--fpg-text-primary);
+  letter-spacing: -0.02em;
+  text-shadow: var(--fpg-text-shadow-cone);
 }
 
 .projection-cone__badge {
@@ -1102,13 +1133,29 @@
   .mobile-items__row {
     position: relative;
     display: grid;
-    grid-template-columns: 32px 1fr;
-    align-items: start;
-    gap: 16px;
-    padding: 14px 4px;
+    grid-template-columns: 32px 46px 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 4px;
     background: transparent;
     border: 0;
     border-bottom: 1px solid rgba(176, 228, 204, 0.1);
+  }
+
+  .mobile-items__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: rgba(64, 138, 113, 0.12);
+    border: 1px solid var(--fpg-border-subtle);
+    color: var(--fpg-accent);
+    display: grid;
+    place-items: center;
+  }
+
+  .mobile-items__icon .anim-icon {
+    width: 32px;
+    height: 32px;
   }
 
   .mobile-items__row:last-child {
@@ -1138,10 +1185,12 @@
   }
 
   .mobile-items__title {
-    margin: 0 0 4px;
-    font-size: 0.96rem;
+    margin: 0;
+    padding-left: 12px;
+    border-left: 1px solid var(--fpg-divider-cone);
+    font-size: 0.98rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     color: var(--fpg-text-primary);
     text-shadow: var(--fpg-text-shadow-cone);
   }
@@ -1236,7 +1285,168 @@
   }
 }
 
+/* ==========================================================================
+   Animated Item Icon Keyframes
+   ========================================================================== */
+
+.anim-icon {
+  display: block;
+  overflow: visible;
+}
+
+.anim-icon__fill {
+  fill: rgba(64, 138, 113, 0.12);
+}
+
+.anim-led {
+  animation: icon-led-blink 2.2s ease-in-out infinite;
+}
+
+.anim-led--1 { animation-delay: 0s; }
+.anim-led--2 { animation-delay: 0.45s; }
+.anim-led--3 { animation-delay: 0.9s; }
+
+.anim-dash-flow {
+  stroke-dasharray: 4 5;
+  animation: icon-dash-flow 1.8s linear infinite;
+}
+
+.anim-spin-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: icon-spin 9s linear infinite;
+}
+
+.anim-pulse-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: icon-pulse 2.4s ease-in-out infinite;
+}
+
+.anim-scan-h {
+  animation: icon-scan-h 2.6s ease-in-out infinite;
+}
+
+.anim-scan-v {
+  animation: icon-scan-v 2.6s ease-in-out infinite;
+}
+
+.anim-rise-arrow {
+  animation: icon-rise 2.2s ease-in-out infinite;
+}
+
+.anim-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: icon-bar-wave 2.2s ease-in-out infinite;
+}
+
+.anim-bar--1 { animation-delay: 0s; }
+.anim-bar--2 { animation-delay: 0.35s; }
+.anim-bar--3 { animation-delay: 0.7s; }
+
+.anim-gauge-needle {
+  transform-origin: 24px 25px;
+  animation: icon-gauge 3.2s ease-in-out infinite;
+}
+
+.anim-radar-sweep {
+  transform-origin: 24px 24px;
+  animation: icon-spin 3.8s linear infinite;
+}
+
+.anim-paper-feed {
+  animation: icon-paper 2.8s ease-in-out infinite;
+}
+
+.anim-truck-glide {
+  animation: icon-truck 2.4s ease-in-out infinite;
+}
+
+.anim-orbit-dot {
+  transform-origin: 24px 24px;
+  animation: icon-spin 5.5s linear infinite;
+}
+
+.anim-float-top { animation: icon-float-y 2.8s ease-in-out infinite; }
+.anim-float-mid { animation: icon-float-y 2.8s ease-in-out 0.3s infinite; }
+.anim-float-bot { animation: icon-float-y 2.8s ease-in-out 0.6s infinite; }
+
+@keyframes icon-led-blink {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes icon-dash-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+@keyframes icon-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes icon-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes icon-scan-h {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(16px); }
+}
+
+@keyframes icon-scan-v {
+  0%, 100% { opacity: 0.25; transform: translateY(-3px); }
+  50% { opacity: 1; transform: translateY(11px); }
+}
+
+@keyframes icon-rise {
+  0%, 100% { transform: translateY(2px); opacity: 0.65; }
+  50% { transform: translateY(-3px); opacity: 1; }
+}
+
+@keyframes icon-bar-wave {
+  0%, 100% { transform: scaleY(0.84); }
+  50% { transform: scaleY(1.06); }
+}
+
+@keyframes icon-gauge {
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes icon-paper {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+@keyframes icon-truck {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes icon-float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .anim-led,
+  .anim-dash-flow,
+  .anim-spin-slow,
+  .anim-pulse-node,
+  .anim-scan-h,
+  .anim-scan-v,
+  .anim-rise-arrow,
+  .anim-bar,
+  .anim-gauge-needle,
+  .anim-radar-sweep,
+  .anim-paper-feed,
+  .anim-truck-glide,
+  .anim-orbit-dot,
+  .anim-float-top,
+  .anim-float-mid,
+  .anim-float-bot,
   .radial-wheel,
   .radial-wheel__gear,
   .radial-wheel__satellite-gear,
