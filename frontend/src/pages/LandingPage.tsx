@@ -34,8 +34,33 @@ export function LandingPage({
   const [cumulativeRotation, setCumulativeRotation] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [autoRoll, setAutoRoll] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [autoRollOffset, setAutoRollOffset] = useState(0);
   const wheelLockRef = useRef<number>(0);
   const rotationRef = useRef(0);
+
+  // Continuous, smooth slow mechanical auto-roll of the gear train on the landing page
+  useEffect(() => {
+    if (!autoRoll || isDragging) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+    const SPEED_DEG_PER_SEC = 5.2;
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      if (!document.hidden) {
+        setAutoRollOffset((prev) => prev + SPEED_DEG_PER_SEC * dt);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [autoRoll, isDragging]);
 
   useEffect(() => {
     rotationRef.current = cumulativeRotation;
@@ -203,6 +228,8 @@ export function LandingPage({
               slices={slices}
               activeIndex={activeIndex}
               cumulativeRotation={cumulativeRotation}
+              gearScrollOffset={autoRollOffset}
+              isScrollAnimating={autoRoll && !isDragging}
               isDragging={isDragging}
               onSelectSlice={selectSlice}
               onDragStart={handleDragStart}
@@ -229,6 +256,8 @@ export function LandingPage({
         slices={slices}
         activeIndex={activeIndex}
         cumulativeRotation={cumulativeRotation}
+        autoRollOffset={autoRollOffset}
+        isAutoRolling={autoRoll && !isDragging}
         isDragging={isDragging}
         onSelectSlice={selectSlice}
         onDragStart={handleDragStart}
@@ -241,6 +270,30 @@ export function LandingPage({
           onNavigate(`/solutions/${SLICE_SLUGS[activeIndex] || SLICE_SLUGS[0]}`)
         }
       />
+
+      {/* Bottom-Right Auto-Roll Toggle & Fine-Print Copyright */}
+      <div className="landing-corner-bar">
+        <button
+          type="button"
+          className={`landing-autoroll-btn ${autoRoll ? 'is-active' : ''}`}
+          onClick={() => setAutoRoll((prev) => !prev)}
+          aria-pressed={autoRoll}
+          aria-label={autoRoll ? 'Pause gear auto-rotation' : 'Resume gear auto-rotation'}
+          title={autoRoll ? 'Pause gear auto-rotation' : 'Resume gear auto-rotation'}
+        >
+          {autoRoll ? (
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
+              <rect x="3.5" y="3" width="3" height="10" rx="0.8" />
+              <rect x="9.5" y="3" width="3" height="10" rx="0.8" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
+              <polygon points="4.5,3 13,8 4.5,13" />
+            </svg>
+          )}
+        </button>
+        <span className="landing-copyright">&copy; 2026 Flow Point Global</span>
+      </div>
     </div>
   );
 }

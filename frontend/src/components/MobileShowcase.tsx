@@ -8,6 +8,8 @@ interface MobileShowcaseProps {
   slices: WheelSlice[];
   activeIndex: number;
   cumulativeRotation: number;
+  autoRollOffset?: number;
+  isAutoRolling?: boolean;
   isDragging: boolean;
   onSelectSlice: (index: number) => void;
   onDragStart: () => void;
@@ -53,6 +55,8 @@ export function MobileShowcase({
   slices,
   activeIndex,
   cumulativeRotation,
+  autoRollOffset = 0,
+  isAutoRolling = false,
   isDragging,
   onSelectSlice,
   onDragStart,
@@ -227,8 +231,8 @@ export function MobileShowcase({
           slices={slices}
           activeIndex={activeIndex}
           cumulativeRotation={cumulativeRotation}
-          gearScrollOffset={scrollGearOffset}
-          isScrollAnimating={isScrollAnimating}
+          gearScrollOffset={scrollGearOffset + autoRollOffset}
+          isScrollAnimating={isScrollAnimating || isAutoRolling}
           isDragging={isDragging}
           onSelectSlice={onSelectSlice}
           onDragStart={onDragStart}
