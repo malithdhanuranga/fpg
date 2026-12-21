@@ -1367,8 +1367,8 @@
     );
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
-    /* Wide downward spotlight cone cleanly enclosing all centered mobile rows */
-    clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
+    /* Steep spotlight cone radiating tightly from the 6 o'clock active wedge corners */
+    clip-path: polygon(36% 0%, 64% 0%, 100% 64%, 100% 100%, 0% 100%, 0% 64%);
     border-top: 1px solid var(--fpg-border-subtle);
     z-index: 0;
     animation: cone-sweep 420ms var(--ease-out-expo) both;
@@ -1401,7 +1401,8 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-end;
+    padding-bottom: clamp(6px, 1.2dvh, 14px);
     width: 100%;
     max-width: min(350px, 84vw);
     margin: 0 auto;
