@@ -313,6 +313,64 @@ export function ConnectivityBackdrop({ resolvedTheme }: ConnectivityBackdropProp
       return child;
     };
 
+    /**
+     * Collect bounding circles of any visible foreground gear elements
+     * (RadialWheel, GearNavDial, MobileGearCrown) so background clusters
+     * never overlap them on any viewport aspect ratio.
+     */
+    const getForegroundGearObstacles = (): Array<{ x: number; y: number; r: number }> => {
+      const obstacles: Array<{ x: number; y: number; r: number }> = [];
+      const els = document.querySelectorAll<SVGGraphicsElement>(
+        '.radial-wheel__gear, .radial-wheel__satellite-gear, .gear-nav-dial__svg, .mobile-gear-crown__svg',
+      );
+      els.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        obstacles.push({
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          r: Math.max(rect.width, rect.height) * 0.5 + 18,
+        });
+      });
+      return obstacles;
+    };
+
+    /**
+     * Nudges a cluster anchor away from any foreground gear obstacle until clear.
+     */
+    const resolveClearAnchor = (
+      x: number,
+      y: number,
+      clusterRadius: number,
+      obstacles: Array<{ x: number; y: number; r: number }>,
+      isPortrait: boolean,
+      w: number,
+      h: number,
+    ): Point => {
+      let cx = x;
+      let cy = y;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        let collided = false;
+        for (const obs of obstacles) {
+          const dist = Math.hypot(cx - obs.x, cy - obs.y);
+          const minDist = clusterRadius + obs.r;
+          if (dist < minDist) {
+            collided = true;
+            const push = minDist - dist + 14;
+            if (isPortrait) {
+              // Push downward into the lower half away from top wheel/crown
+              cy = Math.min(h * 0.93, cy + push);
+            } else {
+              // Push rightward away from left hero wheel/turret
+              cx = Math.min(w * 0.94, cx + push);
+            }
+          }
+        }
+        if (!collided) break;
+      }
+      return { x: cx, y: cy };
+    };
+
     const buildScene = (w: number, h: number) => {
       width = w;
       height = h;
@@ -322,147 +380,179 @@ export function ConnectivityBackdrop({ resolvedTheme }: ConnectivityBackdropProp
       orbitPackets = [];
       ripples = [];
 
-      const isPortrait = h > w;
+      const isPortrait = h > w || w < 960;
       const isMobile = w < 640;
       const isTablet = w >= 640 && w < 1024;
-      const baseM = isMobile ? 4.4 : isTablet ? 5.6 : 6.8;
+      const baseM = isMobile ? 3.8 : isTablet ? 4.8 : 6.0;
+      const obstacles = getForegroundGearObstacles();
 
       if (isPortrait) {
-        // --- PORTRAIT MOBILE / TABLET LAYOUT ---
-        // Cluster A: Upper-right meshed pair
+        // --- PORTRAIT MOBILE & TABLET LAYOUT (< 960px or h > w) ---
+        // Top 45% is reserved for the hero 6-o'clock RadialWheel & MobileGearCrown.
+        // Place all background meshed gear clusters cleanly in the lower flanks & corners.
+        const rA = (16 * baseM) / 2;
+        const pA = resolveClearAnchor(w * 0.07, h * 0.57, rA + 16, obstacles, true, w, h);
         const g0: BgGear = {
           id: 0,
-          x: w * 0.86,
-          y: h * 0.14,
-          pitchRadius: (18 * baseM) / 2,
-          teeth: 18,
+          x: pA.x,
+          y: pA.y,
+          pitchRadius: rA,
+          teeth: 16,
           module: baseM,
           angle: 0.2,
           omega: 0.22,
-          spokes: 6,
+          spokes: 5,
           isPrimary: true,
           highlight: 0,
         };
         gears.push(g0);
-        const g1 = addMeshedChild(g0, 11, 205, 4);
+        const g1 = addMeshedChild(g0, 10, 74, 4);
 
-        // Cluster B: Mid-left meshed pair
+        const rB = (16 * baseM) / 2;
+        const pB = resolveClearAnchor(w * 0.93, h * 0.59, rB + 16, obstacles, true, w, h);
         const g2: BgGear = {
           id: gears.length,
-          x: w * 0.11,
-          y: h * 0.48,
-          pitchRadius: (16 * baseM) / 2,
+          x: pB.x,
+          y: pB.y,
+          pitchRadius: rB,
           teeth: 16,
           module: baseM,
           angle: 0.5,
-          omega: -0.25,
+          omega: -0.22,
           spokes: 5,
           isPrimary: true,
           highlight: 0,
         };
         gears.push(g2);
-        const g3 = addMeshedChild(g2, 10, 42, 4);
+        const g3 = addMeshedChild(g2, 10, 108, 4);
 
-        // Cluster C: Lower-right meshed pair
+        const rC = (18 * baseM) / 2;
+        const pC = resolveClearAnchor(w * 0.11, h * 0.91, rC + 14, obstacles, true, w, h);
         const g4: BgGear = {
           id: gears.length,
-          x: w * 0.87,
-          y: h * 0.84,
-          pitchRadius: (20 * baseM) / 2,
-          teeth: 20,
+          x: pC.x,
+          y: pC.y,
+          pitchRadius: rC,
+          teeth: 18,
           module: baseM,
           angle: 0.1,
+          omega: -0.2,
+          spokes: 6,
+          isPrimary: false,
+          highlight: 0,
+        };
+        gears.push(g4);
+        const g5 = addMeshedChild(g4, 10, -24, 4);
+
+        const rD = (18 * baseM) / 2;
+        const pD = resolveClearAnchor(w * 0.89, h * 0.90, rD + 14, obstacles, true, w, h);
+        const g6: BgGear = {
+          id: gears.length,
+          x: pD.x,
+          y: pD.y,
+          pitchRadius: rD,
+          teeth: 18,
+          module: baseM,
+          angle: 0.35,
           omega: 0.2,
           spokes: 6,
           isPrimary: true,
           highlight: 0,
         };
-        gears.push(g4);
-        const g5 = addMeshedChild(g4, 12, 228, 5);
+        gears.push(g6);
+        const g7 = addMeshedChild(g6, 10, 204, 4);
 
-        // Connect clusters vertically & diagonally with chamfered optical conduits
-        conduits.push(buildConduit(g1, g2));
-        conduits.push(buildConduit(g3, g5));
-        conduits.push(buildConduit(g0, g4));
-        conduits.push(buildConduit(g2, g5));
+        // Connect lower flank & corner gear clusters with optical conduits
+        conduits.push(buildConduit(g0, g2));
+        conduits.push(buildConduit(g1, g4));
+        conduits.push(buildConduit(g3, g6));
+        conduits.push(buildConduit(g5, g7));
       } else {
-        // --- DESKTOP / LANDSCAPE TABLET LAYOUT ---
-        // Cluster A: Top-right precision triad
+        // --- DESKTOP / LANDSCAPE LAYOUT (>= 960px) ---
+        // Left half (x < 0.56w) is reserved for RadialWheel + meshed satellites & GearNavDial.
+        // All background meshed gear clusters live cleanly in x >= 0.62w with children
+        // angled away from the hero gear train.
+        const rA = (16 * baseM) / 2;
+        const pA = resolveClearAnchor(w * 0.65, h * 0.11, rA + 16, obstacles, false, w, h);
         const g0: BgGear = {
           id: 0,
-          x: w * 0.89,
-          y: h * 0.17,
-          pitchRadius: (22 * baseM) / 2,
-          teeth: 22,
-          module: baseM,
-          angle: 0.15,
-          omega: 0.18,
-          spokes: 6,
-          isPrimary: true,
-          highlight: 0,
-        };
-        gears.push(g0);
-        const g1 = addMeshedChild(g0, 13, 198, 5);
-        const g2 = addMeshedChild(g1, 9, 132, 3);
-
-        // Cluster B: Bottom-right meshed pair
-        const g3: BgGear = {
-          id: gears.length,
-          x: w * 0.84,
-          y: h * 0.86,
-          pitchRadius: (20 * baseM) / 2,
-          teeth: 20,
-          module: baseM,
-          angle: 0.4,
-          omega: -0.2,
-          spokes: 6,
-          isPrimary: true,
-          highlight: 0,
-        };
-        gears.push(g3);
-        const g4 = addMeshedChild(g3, 12, 212, 4);
-
-        // Cluster C: Upper-left-center framing pair (behind the hero wheel zone)
-        const g5: BgGear = {
-          id: gears.length,
-          x: w * 0.47,
-          y: h * 0.11,
-          pitchRadius: (16 * baseM) / 2,
+          x: pA.x,
+          y: pA.y,
+          pitchRadius: rA,
           teeth: 16,
           module: baseM,
-          angle: 0.3,
-          omega: 0.24,
+          angle: 0.25,
+          omega: 0.22,
           spokes: 5,
           isPrimary: true,
           highlight: 0,
         };
-        gears.push(g5);
-        const g6 = addMeshedChild(g5, 10, 152, 4);
+        gears.push(g0);
+        // Child extends RIGHT (+22°), away from the hero wheel on the left
+        const g1 = addMeshedChild(g0, 10, 22, 4);
 
-        // Cluster D: Lower-center framing pair
+        const rB = (20 * baseM) / 2;
+        const pB = resolveClearAnchor(w * 0.91, h * 0.16, rB + 16, obstacles, false, w, h);
+        const g2: BgGear = {
+          id: gears.length,
+          x: pB.x,
+          y: pB.y,
+          pitchRadius: rB,
+          teeth: 20,
+          module: baseM,
+          angle: 0.15,
+          omega: -0.18,
+          spokes: 6,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g2);
+        const g3 = addMeshedChild(g2, 12, 136, 4);
+        const g4 = addMeshedChild(g3, 8, 86, 3);
+
+        const rC = (20 * baseM) / 2;
+        const pC = resolveClearAnchor(w * 0.90, h * 0.85, rC + 16, obstacles, false, w, h);
+        const g5: BgGear = {
+          id: gears.length,
+          x: pC.x,
+          y: pC.y,
+          pitchRadius: rC,
+          teeth: 20,
+          module: baseM,
+          angle: 0.4,
+          omega: 0.19,
+          spokes: 6,
+          isPrimary: true,
+          highlight: 0,
+        };
+        gears.push(g5);
+        const g6 = addMeshedChild(g5, 11, 206, 4);
+
+        const rD = (15 * baseM) / 2;
+        const pD = resolveClearAnchor(w * 0.66, h * 0.91, rD + 16, obstacles, false, w, h);
         const g7: BgGear = {
           id: gears.length,
-          x: w * 0.52,
-          y: h * 0.91,
-          pitchRadius: (15 * baseM) / 2,
+          x: pD.x,
+          y: pD.y,
+          pitchRadius: rD,
           teeth: 15,
           module: baseM,
           angle: 0.6,
-          omega: -0.24,
+          omega: -0.23,
           spokes: 5,
           isPrimary: false,
           highlight: 0,
         };
         gears.push(g7);
-        const g8 = addMeshedChild(g7, 9, 28, 3);
+        // Child extends RIGHT (-18°), away from the hero wheel on the left
+        const g8 = addMeshedChild(g7, 9, -18, 3);
 
-        // Optical conduits bridging all 4 gear clusters into one automated network
-        conduits.push(buildConduit(g5, g1));
-        conduits.push(buildConduit(g2, g4));
-        conduits.push(buildConduit(g0, g3));
-        conduits.push(buildConduit(g8, g4));
-        conduits.push(buildConduit(g6, g7));
-        conduits.push(buildConduit(g5, g2));
+        // Optical conduits bridging all 4 right-side gear clusters into one automated network
+        conduits.push(buildConduit(g1, g2));
+        conduits.push(buildConduit(g4, g5));
+        conduits.push(buildConduit(g8, g6));
+        conduits.push(buildConduit(g0, g7));
+        conduits.push(buildConduit(g1, g6));
       }
 
       // Seed glowing dataflow comets along every optical conduit
