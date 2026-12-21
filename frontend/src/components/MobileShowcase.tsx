@@ -19,11 +19,15 @@ interface MobileShowcaseProps {
   onExplorePillar?: () => void;
 }
 
-function renderSliceList(slice: WheelSlice) {
+function renderSliceList(slice: WheelSlice, onExplorePillar?: () => void) {
   return (
     <ol className="mobile-items">
       {slice.items.map((item, idx) => (
-        <li key={item.id} className="mobile-items__row">
+        <li
+          key={item.id}
+          className="mobile-items__row"
+          onClick={onExplorePillar}
+        >
           <div className="mobile-items__badge" aria-hidden="true">
             {String(idx + 1).padStart(2, '0')}
           </div>
@@ -275,7 +279,7 @@ export function MobileShowcase({
                   className="mobile-conveyor__slot mobile-conveyor__slot--current"
                   style={{ opacity: Math.max(0.35, 1 - Math.abs(dragFrac) * 0.85) }}
                 >
-                  {renderSliceList(activeSlice)}
+                  {renderSliceList(activeSlice, onExplorePillar)}
                 </div>
 
                 {nextNeighbor && (
@@ -306,20 +310,20 @@ export function MobileShowcase({
                     transitionKey > 0 ? `mobile-conveyor__panel--enter-${conveyorDir}` : ''
                   }`}
                 >
-                  {renderSliceList(activeSlice)}
+                  {renderSliceList(activeSlice, onExplorePillar)}
                 </div>
               </>
             )}
           </div>
 
           {onExplorePillar && (
-            <div style={{ textAlign: 'center', position: 'relative', zIndex: 2 }}>
+            <div className="mobile-cone__cta">
               <button
                 type="button"
                 className="projection-cone__explore"
                 onClick={onExplorePillar}
               >
-                Explore {activeSlice.title} →
+                Explore {activeSlice.title} &rarr;
               </button>
             </div>
           )}
