@@ -79,22 +79,32 @@ export function ProjectionCone({ slice, sliceNumber, onExplorePillar }: Projecti
                     '--curve-offset': `${curveShiftPx}px`,
                   } as React.CSSProperties
                 }
+                onClick={onExplorePillar}
               >
                 <div className="projection-cone__badge" aria-hidden="true">
                   <span>{String(idx + 1).padStart(2, '0')}</span>
                 </div>
 
-                <div className="projection-cone__icon-slot">
-                  <AnimatedItemIcon title={item.title} itemId={item.id} />
-                </div>
+                <div className="projection-cone__row-track">
+                  <div className="projection-cone__icon-slot">
+                    <AnimatedItemIcon title={item.title} itemId={item.id} />
+                  </div>
 
-                <h2 className="projection-cone__item-label">{item.title}</h2>
+                  <h2 className="projection-cone__item-label">{item.title}</h2>
+
+                  <span className="projection-cone__row-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="4" y1="10" x2="16" y2="10" />
+                      <polyline points="11 5 16 10 11 15" />
+                    </svg>
+                  </span>
+                </div>
               </li>
             );
           })}
           {onExplorePillar && (
             <li
-              className="projection-cone__row"
+              className="projection-cone__row projection-cone__row--cta"
               style={
                 {
                   '--row-index': items.length,
@@ -103,14 +113,17 @@ export function ProjectionCone({ slice, sliceNumber, onExplorePillar }: Projecti
               }
             >
               <span aria-hidden="true" />
-              <span aria-hidden="true" />
-              <div>
+              <div className="projection-cone__cta-wrap">
                 <button
                   type="button"
                   className="projection-cone__explore"
                   onClick={onExplorePillar}
                 >
-                  Explore {slice.title} →
+                  <span>Explore {slice.title}</span>
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="4" y1="10" x2="16" y2="10" />
+                    <polyline points="11 5 16 10 11 15" />
+                  </svg>
                 </button>
               </div>
             </li>

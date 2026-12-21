@@ -281,28 +281,28 @@
   gap: 10px;
 }
 
-/* Inner Page Main Content */
+/* Inner Page Main Content (Apple / Linear / Notion spatial clarity) */
 .inner-main {
   position: relative;
   z-index: 5;
   flex: 1;
   width: 100%;
-  max-width: 1020px;
-  padding: clamp(28px, 4.5svh, 48px) clamp(20px, 4vw, 52px) 64px;
+  max-width: 1180px;
+  padding: clamp(28px, 4.5svh, 52px) clamp(24px, 4.5vw, 64px) 72px;
 }
 
 .page-hero {
-  padding-bottom: 26px;
-  margin-bottom: 34px;
+  padding-bottom: 30px;
+  margin-bottom: 38px;
   border-bottom: 1px solid var(--fpg-border-subtle);
 }
 
 .page-hero__title {
-  margin: 0 0 12px;
-  font-size: clamp(2rem, 3.8vw, 3rem);
+  margin: 0 0 14px;
+  font-size: clamp(2.15rem, 4.2vw, 3.35rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
   color: var(--fpg-text-primary);
   text-shadow: var(--fpg-text-shadow-cone);
 }
@@ -392,15 +392,15 @@
 }
 
 .surface-block {
-  padding: 22px;
-  border-radius: 8px;
+  padding: 24px 26px;
+  border-radius: 12px;
   background-color: var(--surface-card);
   border: 1px solid var(--fpg-border-subtle);
-  border-left: 2.5px solid var(--fpg-emerald);
+  border-top: 1.5px solid var(--fpg-border-strong);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: border-color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
+  transition: border-color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo);
 }
 
 .surface-block--interactive {
@@ -410,7 +410,8 @@
 
 .surface-block--interactive:hover {
   border-color: var(--fpg-accent);
-  transform: translateX(3px);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(9, 20, 19, 0.14);
 }
 
 .surface-block__head {
@@ -699,8 +700,8 @@
 }
 
 .site-footer__inner {
-  max-width: 1020px;
-  padding: 36px clamp(20px, 4vw, 52px) 28px;
+  max-width: 1180px;
+  padding: 36px clamp(24px, 4.5vw, 64px) 28px;
   display: grid;
   grid-template-columns: minmax(220px, 1.35fr) repeat(3, minmax(135px, 1fr));
   gap: 28px;
@@ -779,8 +780,8 @@
 }
 
 .site-footer__bottom {
-  max-width: 1020px;
-  padding: 14px clamp(20px, 4vw, 52px) 24px;
+  max-width: 1180px;
+  padding: 14px clamp(24px, 4.5vw, 64px) 24px;
   border-top: 1px solid var(--fpg-border-subtle);
   display: flex;
   flex-wrap: wrap;
